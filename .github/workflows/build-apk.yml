@@ -121,7 +121,13 @@ jobs:
           flutter pub get
 
       - name: Build Windows Release
-        run: flutter build windows --release --no-tree-shake-icons
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force windows -ErrorAction SilentlyContinue
+          flutter create --platforms=windows --project-name=mbark_iptv .
+          (Get-Content windows/CMakeLists.txt) -replace 'set\(BINARY_NAME "mbark_iptv"\)', 'set(BINARY_NAME "Alzaabi-TV")' | Set-Content windows/CMakeLists.txt
+          (Get-Content windows/runner/main.cpp) -replace 'L"mbark_iptv"', 'L"Alzaabi TV"' | Set-Content windows/runner/main.cpp
+          flutter build windows --release --no-tree-shake-icons
 
       - name: Package Windows ZIP
         shell: pwsh
