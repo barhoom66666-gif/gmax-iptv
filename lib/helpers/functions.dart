@@ -118,12 +118,14 @@ Future<void> goFullScreen(bool value) async {
           overlays: [],
         );
       } else {
-        //MOBILE
+        //MOBILE: allow both portrait and landscape just like the AI Studio app
         SystemChrome.setPreferredOrientations([
+          DeviceOrientation.portraitUp,
+          DeviceOrientation.portraitDown,
           DeviceOrientation.landscapeRight,
           DeviceOrientation.landscapeLeft,
         ]);
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       }
     }
   }

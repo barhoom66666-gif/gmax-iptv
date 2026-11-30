@@ -74,9 +74,25 @@ class _IntroImageAnimatedState extends State<IntroImageAnimated> {
               borderRadius: BorderRadius.circular(22),
               child: Image.asset(
                 kIconSplash,
-                width: getSize(context).width * .20,
-                height: getSize(context).width * .20,
+                width: 88,
+                height: 88,
                 fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              "Alzaabi TV",
+              style: styleTitle.copyWith(
+                fontSize: 21,
+                color: const Color(0xFFFCE38A),
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              "بث مباشر • أفلام • مسلسلات بجودة عالية",
+              style: styleBody.copyWith(
+                fontSize: 11.5,
+                color: Colors.white.withOpacity(0.88),
               ),
             ),
           ],

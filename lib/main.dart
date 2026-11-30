@@ -78,10 +78,12 @@ void main() async {
         MobileAds.instance.initialize();
 
         SystemChrome.setPreferredOrientations([
+          DeviceOrientation.portraitUp,
+          DeviceOrientation.portraitDown,
           DeviceOrientation.landscapeRight,
           DeviceOrientation.landscapeLeft,
         ]);
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       }
     } catch (e) {
       debugPrint("MAIN1 Error: $e");
@@ -290,11 +292,186 @@ class _VipPinLockGateState extends State<VipPinLockGate> {
     );
   }
 
+  Widget _buildBrandAndPinSection() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.asset(
+                kIconSplash,
+                width: 56,
+                height: 56,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "Alzaabi TV VIP",
+                  style: styleTitle.copyWith(
+                    fontSize: 19,
+                    color: const Color(0xFFFCE38A),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      FluentIcons.shield_solid,
+                      size: 13,
+                      color: Color(0xFFD5B055),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      "بوابة الحماية الخاصة",
+                      style: styleBody.copyWith(
+                        fontSize: 11.5,
+                        color: const Color(0xFF8A949E),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              FluentIcons.lock,
+              size: 14,
+              color: Color(0xFFD5B055),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              "أدخل رمز المرور (PIN)",
+              style: styleBody.copyWith(
+                fontSize: 13.5,
+                color: const Color(0xFFF2F4F6),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(4, (index) {
+              final filled = index < _entered.length;
+              return Container(
+                width: 46,
+                height: 46,
+                margin: const EdgeInsets.symmetric(horizontal: 5),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  color: _hasError
+                      ? const Color(0x26EF4444)
+                      : filled
+                          ? const Color(0x40D5B055)
+                          : const Color(0xCC0D1217),
+                  border: Border.all(
+                    color: _hasError
+                        ? const Color(0xFFEF4444)
+                        : filled
+                            ? const Color(0xFFFCE38A)
+                            : const Color(0x4DD5B055),
+                    width: 2,
+                  ),
+                ),
+                child: Text(
+                  filled ? "●" : "○",
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: _hasError
+                        ? const Color(0xFFFCA5A5)
+                        : filled
+                            ? const Color(0xFFFCE38A)
+                            : const Color(0x4DFFFFFF),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          _hasError ? "الرمز غير صحيح، حاول مرة أخرى" : "الرمز الافتراضي: 2026",
+          style: styleBody.copyWith(
+            fontSize: 12,
+            color: _hasError
+                ? const Color(0xFFF87171)
+                : const Color(0xFF8A949E),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildKeypadGrid() {
+    Widget rowOf(Widget a, Widget b, Widget c) {
+      return SizedBox(
+        height: 46,
+        child: Row(
+          children: [
+            Expanded(child: a),
+            const SizedBox(width: 9),
+            Expanded(child: b),
+            const SizedBox(width: 9),
+            Expanded(child: c),
+          ],
+        ),
+      );
+    }
+
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          rowOf(_buildKey("1"), _buildKey("2"), _buildKey("3")),
+          const SizedBox(height: 9),
+          rowOf(_buildKey("4"), _buildKey("5"), _buildKey("6")),
+          const SizedBox(height: 9),
+          rowOf(_buildKey("7"), _buildKey("8"), _buildKey("9")),
+          const SizedBox(height: 9),
+          rowOf(
+            _buildKey(
+              "مسح",
+              onTap: () {
+                setState(() {
+                  _entered = "";
+                  _hasError = false;
+                });
+              },
+            ),
+            _buildKey("0"),
+            _buildKey("⌫", onTap: _onBackspace),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_unlocked) {
       return widget.child;
     }
+
+    final size = MediaQuery.of(context).size;
+    final isWide = size.width >= 620;
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -306,188 +483,50 @@ class _VipPinLockGateState extends State<VipPinLockGate> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF070A0E),
-              Color(0xFF151E27),
-              Color(0xFF261C0B),
-              Color(0xFF090C10),
+              Color(0xFF080B0F),
+              Color(0xFF151F28),
+              Color(0xFF281E0D),
+              Color(0xFF0A0E13),
             ],
           ),
         ),
         child: Center(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 680, maxHeight: 330),
-            margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
-            decoration: BoxDecoration(
-              color: const Color(0xD9161F27),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: const Color(0x88D5B055),
-                width: 1.5,
-              ),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0xA6000000),
-                  blurRadius: 28,
-                  offset: Offset(0, 10),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 680),
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: const Color(0xE6161F27),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: const Color(0x80D5B055),
+                  width: 1.5,
                 ),
-              ],
-            ),
-            child: Row(
-              children: [
-                // Right Side (in RTL): Logo, Title, PIN Dots
-                Expanded(
-                  flex: 11,
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(18),
-                        child: Image.asset(
-                          kIconSplash,
-                          width: 82,
-                          height: 82,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        "🔒 Alzaabi TV — تطبيق خاص",
-                        style: styleTitle.copyWith(
-                          fontSize: 17,
-                          color: const Color(0xFFFCE38A),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _hasError
-                            ? "❌ الرمز السري غير صحيح، حاول مرة أخرى"
-                            : "أدخل الرمز السري المكون من 4 أرقام للدخول",
-                        style: styleBody.copyWith(
-                          fontSize: 12,
-                          color: _hasError
-                              ? const Color(0xFFFF6B6B)
-                              : const Color(0xFFCFD6DC),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 16),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(4, (index) {
-                            final filled = index < _entered.length;
-                            return Container(
-                              width: 22,
-                              height: 22,
-                              margin: const EdgeInsets.symmetric(horizontal: 8),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: filled
-                                    ? const Color(0xFFE5C158)
-                                    : const Color(0xFF0E1318),
-                                border: Border.all(
-                                  color: _hasError
-                                      ? const Color(0xFFFF6B6B)
-                                      : const Color(0xFFD5B055),
-                                  width: 2,
-                                ),
-                                boxShadow: filled
-                                    ? [
-                                        const BoxShadow(
-                                          color: Color(0x66E5C158),
-                                          blurRadius: 8,
-                                        )
-                                      ]
-                                    : null,
-                              ),
-                            );
-                          }),
-                        ),
-                      ),
-                    ],
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0xA6000000),
+                    blurRadius: 28,
+                    offset: Offset(0, 10),
                   ),
-                ),
-                const SizedBox(width: 20),
-
-                // Left Side (in RTL): 3x4 Numeric Keypad
-                Expanded(
-                  flex: 12,
-                  child: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                ],
+              ),
+              child: isWide
+                  ? Row(
                       children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Expanded(child: _buildKey("1")),
-                              const SizedBox(width: 8),
-                              Expanded(child: _buildKey("2")),
-                              const SizedBox(width: 8),
-                              Expanded(child: _buildKey("3")),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Expanded(child: _buildKey("4")),
-                              const SizedBox(width: 8),
-                              Expanded(child: _buildKey("5")),
-                              const SizedBox(width: 8),
-                              Expanded(child: _buildKey("6")),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Expanded(child: _buildKey("7")),
-                              const SizedBox(width: 8),
-                              Expanded(child: _buildKey("8")),
-                              const SizedBox(width: 8),
-                              Expanded(child: _buildKey("9")),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: _buildKey(
-                                  "⌫",
-                                  onTap: _onBackspace,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(child: _buildKey("0")),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: _buildKey(
-                                  "C",
-                                  isGold: true,
-                                  onTap: () {
-                                    setState(() {
-                                      _entered = "";
-                                      _hasError = false;
-                                    });
-                                  },
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                        Expanded(child: _buildBrandAndPinSection()),
+                        const SizedBox(width: 24),
+                        Expanded(child: _buildKeypadGrid()),
+                      ],
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildBrandAndPinSection(),
+                        const SizedBox(height: 20),
+                        _buildKeypadGrid(),
                       ],
                     ),
-                  ),
-                ),
-              ],
             ),
           ),
         ),

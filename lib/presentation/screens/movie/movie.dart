@@ -28,8 +28,94 @@ class _MoviePageState extends State<MoviePage> {
     });
   }
 
+  Widget _buildCatItem({
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+    bool isFav = false,
+    bool isHorizontal = false,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: isHorizontal
+            ? const EdgeInsets.only(right: 6)
+            : const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          gradient: isSelected
+              ? const LinearGradient(
+                  colors: [Color(0xFFE5C158), Color(0xFF9A711C)],
+                )
+              : null,
+          color: isSelected
+              ? null
+              : isFav
+                  ? const Color(0xFF261D0B)
+                  : const Color(0xFF1A232C),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: isSelected || isFav
+                ? const Color(0xFFFCE38A)
+                : const Color(0x26D5B055),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: isHorizontal ? MainAxisSize.min : MainAxisSize.max,
+          children: [
+            if (isFav) ...[
+              Icon(
+                FontAwesomeIcons.solidHeart,
+                size: 13,
+                color: isSelected
+                    ? const Color(0xFF090C10)
+                    : const Color(0xFFFF4D6D),
+              ),
+              const SizedBox(width: 6),
+            ],
+            if (isHorizontal)
+              Text(
+                label,
+                style: TextStyle(
+                  fontFamily: kFontFamily,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: isSelected
+                      ? const Color(0xFF090C10)
+                      : isFav
+                          ? const Color(0xFFFCE38A)
+                          : Colors.white,
+                ),
+              )
+            else
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: kFontFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: isSelected
+                        ? const Color(0xFF090C10)
+                        : isFav
+                            ? const Color(0xFFFCE38A)
+                            : Colors.white,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isWide = MediaQuery.of(context).size.width >= 768;
+
     return BlocBuilder<CategoriesCubit, CategoriesState>(
       builder: (context, state) {
         final categories = state.movies;
@@ -57,146 +143,110 @@ class _MoviePageState extends State<MoviePage> {
                 final searchKey = stateSearch.searchKey.trim().toLowerCase();
                 final isFavSelected = _selectedCategoryId == _kFavCategoryId;
 
-                return Row(
+                final gridArea = Expanded(
+                  child: isFavSelected
+                      ? _buildMovieGrid(
+                          favState.movies, favState.movies, searchKey,
+                          isFavTab: true)
+                      : FutureBuilder<List<ChannelMovie>>(
+                          future: _moviesFuture,
+                          builder: (context, snapshot) {
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                  child: CardDetailsLoading());
+                            }
+                            return _buildMovieGrid(snapshot.data ?? [],
+                                favState.movies, searchKey);
+                          },
+                        ),
+                );
+
+                if (isWide) {
+                  return Row(
+                    children: [
+                      Container(
+                        width: 240,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFF0D1217),
+                          border: Border(
+                            right:
+                                BorderSide(color: Color(0x40D5B055), width: 1),
+                          ),
+                        ),
+                        child: ListView.builder(
+                          itemCount: categories.length + 1,
+                          padding: const EdgeInsets.all(8),
+                          itemBuilder: (_, idx) {
+                            if (idx == 0) {
+                              return _buildCatItem(
+                                label:
+                                    "الأفلام المفضلة (${favState.movies.length})",
+                                isSelected: isFavSelected,
+                                isFav: true,
+                                onTap: () => _selectCategory(
+                                    _kFavCategoryId, "الأفلام المفضلة"),
+                              );
+                            }
+                            final cat = categories[idx - 1];
+                            return _buildCatItem(
+                              label: cat.categoryName ?? "",
+                              isSelected: cat.categoryId.toString() ==
+                                  _selectedCategoryId,
+                              onTap: () => _selectCategory(
+                                  cat.categoryId.toString(),
+                                  cat.categoryName ?? ""),
+                            );
+                          },
+                        ),
+                      ),
+                      gridArea,
+                    ],
+                  );
+                }
+
+                return Column(
                   children: [
-                    // Movie Categories Sidebar (with Pinned Favorites at #1)
                     Container(
-                      width: 215,
+                      height: 52,
                       decoration: const BoxDecoration(
-                        color: Color(0xFF10161D),
+                        color: Color(0xFF0D1217),
                         border: Border(
-                          right: BorderSide(color: Color(0x33D5B055), width: 1),
+                          bottom:
+                              BorderSide(color: Color(0x40D5B055), width: 1),
                         ),
                       ),
                       child: ListView.builder(
+                        scrollDirection: Axis.horizontal,
                         itemCount: categories.length + 1,
                         padding: const EdgeInsets.symmetric(
-                            vertical: 6, horizontal: 6),
+                            horizontal: 8, vertical: 7),
                         itemBuilder: (_, idx) {
                           if (idx == 0) {
-                            return GestureDetector(
+                            return _buildCatItem(
+                              label:
+                                  "الأفلام المفضلة (${favState.movies.length})",
+                              isSelected: isFavSelected,
+                              isFav: true,
+                              isHorizontal: true,
                               onTap: () => _selectCategory(
                                   _kFavCategoryId, "الأفلام المفضلة"),
-                              child: Container(
-                                margin: const EdgeInsets.only(bottom: 7),
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 10),
-                                decoration: BoxDecoration(
-                                  gradient: isFavSelected
-                                      ? const LinearGradient(
-                                          colors: [
-                                            Color(0xFFE5C158),
-                                            Color(0xFF9A711C)
-                                          ],
-                                        )
-                                      : null,
-                                  color: isFavSelected
-                                      ? null
-                                      : const Color(0xFF261D0B),
-                                  borderRadius: BorderRadius.circular(7),
-                                  border: Border.all(
-                                    color: const Color(0xFFFCE38A),
-                                    width: isFavSelected ? 1.6 : 1.0,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      FontAwesomeIcons.solidHeart,
-                                      size: 13,
-                                      color: isFavSelected
-                                          ? const Color(0xFF090C10)
-                                          : const Color(0xFFFF4D6D),
-                                    ),
-                                    const SizedBox(width: 7),
-                                    Expanded(
-                                      child: Text(
-                                        "⭐ الأفلام المفضلة (${favState.movies.length})",
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontFamily: kFontFamily,
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: isFavSelected
-                                              ? const Color(0xFF090C10)
-                                              : const Color(0xFFFCE38A),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
                             );
                           }
-
                           final cat = categories[idx - 1];
-                          final isSelected =
-                              cat.categoryId.toString() == _selectedCategoryId;
-                          return GestureDetector(
+                          return _buildCatItem(
+                            label: cat.categoryName ?? "",
+                            isSelected: cat.categoryId.toString() ==
+                                _selectedCategoryId,
+                            isHorizontal: true,
                             onTap: () => _selectCategory(
                                 cat.categoryId.toString(),
                                 cat.categoryName ?? ""),
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 5),
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 9),
-                              decoration: BoxDecoration(
-                                gradient: isSelected
-                                    ? const LinearGradient(
-                                        colors: [
-                                          Color(0xFFD5B055),
-                                          Color(0xFF9A711C)
-                                        ],
-                                      )
-                                    : null,
-                                color:
-                                    isSelected ? null : const Color(0xFF1A232C),
-                                borderRadius: BorderRadius.circular(7),
-                                border: Border.all(
-                                  color: isSelected
-                                      ? const Color(0xFFFCE38A)
-                                      : const Color(0x22D5B055),
-                                ),
-                              ),
-                              child: Text(
-                                cat.categoryName ?? "",
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontFamily: kFontFamily,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  color: isSelected
-                                      ? const Color(0xFF090C10)
-                                      : Colors.white,
-                                ),
-                              ),
-                            ),
                           );
                         },
                       ),
                     ),
-
-                    // Movies Virtualized Grid
-                    Expanded(
-                      child: isFavSelected
-                          ? _buildMovieGrid(
-                              favState.movies, favState.movies, searchKey,
-                              isFavTab: true)
-                          : FutureBuilder<List<ChannelMovie>>(
-                              future: _moviesFuture,
-                              builder: (context, snapshot) {
-                                if (snapshot.connectionState ==
-                                    ConnectionState.waiting) {
-                                  return const Center(
-                                      child: CardDetailsLoading());
-                                }
-                                return _buildMovieGrid(snapshot.data ?? [],
-                                    favState.movies, searchKey);
-                              },
-                            ),
-                    ),
+                    gridArea,
                   ],
                 );
               },
@@ -207,8 +257,8 @@ class _MoviePageState extends State<MoviePage> {
     );
   }
 
-  Widget _buildMovieGrid(
-      List<ChannelMovie> allMovies, List<ChannelMovie> favMovies, String searchKey,
+  Widget _buildMovieGrid(List<ChannelMovie> allMovies,
+      List<ChannelMovie> favMovies, String searchKey,
       {bool isFavTab = false}) {
     final filtered = searchKey.isEmpty
         ? allMovies
@@ -218,12 +268,16 @@ class _MoviePageState extends State<MoviePage> {
 
     if (filtered.isEmpty) {
       return Center(
-        child: Text(
-          isFavTab
-              ? "لا توجد أفلام في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي فيلم لإضافته هنا"
-              : "لا توجد أفلام في هذه الباقة",
-          style: styleBody.copyWith(fontSize: 13, color: const Color(0xFFFCE38A)),
-          textAlign: TextAlign.center,
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(
+            isFavTab
+                ? "لا توجد أفلام في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي فيلم لإضافته هنا"
+                : "لا توجد أفلام في هذه الباقة",
+            style:
+                styleBody.copyWith(fontSize: 13, color: const Color(0xFFFCE38A)),
+            textAlign: TextAlign.center,
+          ),
         ),
       );
     }
@@ -231,7 +285,7 @@ class _MoviePageState extends State<MoviePage> {
     return GridView.builder(
       padding: const EdgeInsets.all(12),
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 145,
+        maxCrossAxisExtent: 155,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
         childAspectRatio: 0.68,
@@ -239,8 +293,7 @@ class _MoviePageState extends State<MoviePage> {
       itemCount: filtered.length,
       itemBuilder: (_, i) {
         final model = filtered[i];
-        final isLiked =
-            favMovies.any((f) => f.streamId == model.streamId);
+        final isLiked = favMovies.any((f) => f.streamId == model.streamId);
         return CardMovieItem(
           image: model.streamIcon ?? "",
           name: model.name ?? "",
