@@ -105,13 +105,12 @@ jobs:
 
   build-windows:
     name: Build Windows Desktop EXE
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.29.0"
           channel: stable
           cache: true
 
