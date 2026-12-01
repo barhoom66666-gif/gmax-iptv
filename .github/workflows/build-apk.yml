@@ -1,4 +1,4 @@
-name: Build Alzaabi TV (Android, Smart TV, iOS & Windows)
+name: Build Alzaabi TV (Android APK)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-android:
-    name: Build Android & Smart TV APK
+    name: Build Android APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +31,7 @@ jobs:
           flutter pub get
           dart run flutter_launcher_icons
 
-      - name: Build Android & Smart TV Release APK
+      - name: Build Android Release APK
         run: flutter build apk --release --no-tree-shake-icons
 
       - name: Prepare APK
@@ -45,105 +45,12 @@ jobs:
           path: Alzaabi-TV.apk
           retention-days: 30
 
-      - name: Publish Android & Smart TV APK to Releases
+      - name: Publish Android APK to Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: "Alzaabi TV v3.8 — نسخ أندرويد، آيفون/آيباد، كمبيوتر ويندوز، والتلفزيون"
-          body: |
-            ### تحميل مباشر لجميع الأجهزة (Alzaabi TV v3.8):
-            - **أندرويد وهواتف وتلفزيونات Smart TV:** اضغط على **`Alzaabi-TV.apk`** (أو `gmax-iptv.apk`).
-            - **آيفون وآيباد (iOS / iPadOS):** اضغط على **`Alzaabi-TV-iOS.ipa`** (أو `gmax-iptv-ios.ipa`).
-            - **كمبيوتر ويندوز (Windows PC):** اضغط على **`Alzaabi-TV-Windows.zip`** وفك الضغط وشغّل **`Alzaabi-TV.exe`**.
+          name: "Alzaabi TV v3.8 — أحدث نسخة أندرويد جاهزة للتثبيت"
           files: |
             Alzaabi-TV.apk
             gmax-iptv.apk
-          prerelease: false
-
-  build-ios:
-    name: Build iOS & iPad IPA
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.29.0"
-          channel: stable
-          cache: true
-
-      - name: Get Flutter Dependencies
-        run: |
-          flutter pub get
-          dart run flutter_launcher_icons
-
-      - name: Build iOS Release (No Codesign)
-        run: flutter build ios --release --no-codesign --no-tree-shake-icons
-
-      - name: Package IPA
-        run: |
-          mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
-          zip -qry gmax-iptv-ios.ipa Payload
-          cp gmax-iptv-ios.ipa Alzaabi-TV-iOS.ipa
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: alzaabi-tv-ios-ipa
-          path: Alzaabi-TV-iOS.ipa
-          retention-days: 30
-
-      - name: Publish iOS IPA to Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: "Alzaabi TV v3.8 — نسخ أندرويد، آيفون/آيباد، كمبيوتر ويندوز، والتلفزيون"
-          files: |
-            Alzaabi-TV-iOS.ipa
-            gmax-iptv-ios.ipa
-          prerelease: false
-
-  build-windows:
-    name: Build Windows Desktop EXE
-    runs-on: windows-2022
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.29.0"
-          channel: stable
-          cache: true
-
-      - name: Get Flutter Dependencies
-        run: |
-          flutter config --enable-windows-desktop
-          flutter pub get
-
-      - name: Build Windows Release
-        shell: pwsh
-        run: |
-          Remove-Item -Recurse -Force windows -ErrorAction SilentlyContinue
-          flutter create --platforms=windows --project-name=mbark_iptv .
-          (Get-Content windows/CMakeLists.txt) -replace 'set\(BINARY_NAME "mbark_iptv"\)', 'set(BINARY_NAME "Alzaabi-TV")' | Set-Content windows/CMakeLists.txt
-          (Get-Content windows/runner/main.cpp) -replace 'L"mbark_iptv"', 'L"Alzaabi TV"' | Set-Content windows/runner/main.cpp
-          flutter build windows --release --no-tree-shake-icons
-
-      - name: Package Windows ZIP
-        shell: pwsh
-        run: |
-          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "Alzaabi-TV-Windows.zip" -Force
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: alzaabi-tv-windows-exe
-          path: Alzaabi-TV-Windows.zip
-          retention-days: 30
-
-      - name: Publish Windows ZIP to Releases
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: "Alzaabi TV v3.8 — نسخ أندرويد، آيفون/آيباد، كمبيوتر ويندوز، والتلفزيون"
-          files: Alzaabi-TV-Windows.zip
           prerelease: false
