@@ -185,7 +185,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   Future<List<ChannelMovie>>? _topMoviesFuture;
+  Future<List<ChannelMovie>>? _recentMoviesFuture;
   String? _loadedMovieCatId;
+  String? _loadedRecentCatId;
   List<LiveMatchItem> _todayFlatMatches = [];
   int _todayTotalMatches = 0;
   bool _loadingMatches = true;
@@ -212,7 +214,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _ensureTopMoviesLoaded(List<CategoryModel> movieCats) {
+  void _ensureMoviesLoaded(List<CategoryModel> movieCats) {
     if (movieCats.isEmpty) return;
     final firstId = movieCats.first.categoryId.toString();
     if (_topMoviesFuture == null || _loadedMovieCatId != firstId) {
@@ -220,12 +222,28 @@ class _HomePageState extends State<HomePage> {
       _topMoviesFuture =
           MoviesLocale.getMoviesByCaty(firstId, page: 1, pageSize: 12);
     }
+    final recentId = movieCats.length > 1
+        ? movieCats[1].categoryId.toString()
+        : firstId;
+    if (_recentMoviesFuture == null || _loadedRecentCatId != recentId) {
+      _loadedRecentCatId = recentId;
+      _recentMoviesFuture =
+          MoviesLocale.getMoviesByCaty(recentId, page: 1, pageSize: 12);
+    }
   }
 
   void _openAllMatchesPage() {
     Navigator.of(context).push(
       material.MaterialPageRoute(
         builder: (_) => const AllMatchesPage(),
+      ),
+    );
+  }
+
+  void _openBestMoviesPage() {
+    Navigator.of(context).push(
+      material.MaterialPageRoute(
+        builder: (_) => const BestMoviesPage(),
       ),
     );
   }
@@ -269,7 +287,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // 1) Top 3 Category Square Cards (بث مباشر | أفلام | مسلسلات) using App's Golden/Dark Colors
   Widget _buildTopCategoryCard({
     required String title,
     required IconData icon,
@@ -277,68 +294,61 @@ class _HomePageState extends State<HomePage> {
     required List<Color> gradientColors,
     required Color borderColor,
     required Color textColor,
+    required bool filledCount,
     required VoidCallback onTap,
   }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 148,
-        height: 132,
-        margin: const EdgeInsets.only(left: 10),
-        padding: const EdgeInsets.all(13),
+        height: 120,
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
             colors: gradientColors,
           ),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: borderColor, width: 1.2),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x66000000),
-              blurRadius: 12,
-              offset: Offset(0, 6),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: borderColor, width: 1.1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
                   style: styleTitle.copyWith(
-                    fontSize: 15.5,
+                    fontSize: 17,
                     color: textColor,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
+                const Spacer(),
                 Icon(
                   icon,
-                  size: 28,
-                  color: textColor.withOpacity(0.85),
+                  size: 22,
+                  color: textColor.withOpacity(0.9),
                 ),
               ],
             ),
-            Align(
-              alignment: Alignment.bottomRight,
+            Center(
               child: Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.35),
+                  color: filledCount
+                      ? Colors.black.withOpacity(0.22)
+                      : Colors.black.withOpacity(0.35),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   countText,
                   style: styleBody.copyWith(
-                    fontSize: 11,
-                    color: Colors.white,
+                    fontSize: 11.5,
+                    color: filledCount ? const Color(0xFF12100A) : Colors.white,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -350,7 +360,39 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // 2) Stadium Match Card on HomePage (Real Live Matches from API)
+  Widget _buildSectionHeader(String title, VoidCallback onAll) {
+    return Row(
+      children: [
+        Text(
+          title,
+          style: styleTitle.copyWith(fontSize: 17, color: Colors.white),
+        ),
+        const Spacer(),
+        GestureDetector(
+          onTap: onAll,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFE5C158), Color(0xFF9A711C)],
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              "الكل",
+              style: styleBody.copyWith(
+                fontSize: 12.5,
+                color: const Color(0xFF090C10),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Stadium Match Card on HomePage (Real Live Matches from API)
   Widget _buildMatchCard(LiveMatchItem match) {
     return GestureDetector(
       onTap: () => router.pushNamed(screenLive),
@@ -359,14 +401,14 @@ class _HomePageState extends State<HomePage> {
         height: 158,
         margin: const EdgeInsets.only(left: 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0x59D5B055), width: 1.2),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0x59D5B055), width: 1),
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
+              Color(0xFF17243A),
               Color(0xFF1A2533),
-              Color(0xFF141E27),
               Color(0xFF1E2D1A),
             ],
           ),
@@ -380,7 +422,6 @@ class _HomePageState extends State<HomePage> {
         ),
         child: Stack(
           children: [
-            // Pitch turf gradient at bottom
             Positioned(
               left: 0,
               right: 0,
@@ -389,7 +430,7 @@ class _HomePageState extends State<HomePage> {
               child: Container(
                 decoration: BoxDecoration(
                   borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(15),
+                    bottom: Radius.circular(9),
                   ),
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
@@ -402,8 +443,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-
-            // Top row: League pill on right, Bell icon on left
             Positioned(
               top: 10,
               right: 10,
@@ -454,8 +493,6 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
             ),
-
-            // Center row: Away Team vs Home Team with real logos
             Positioned(
               top: 56,
               left: 12,
@@ -465,7 +502,6 @@ class _HomePageState extends State<HomePage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    // Left Team
                     Expanded(
                       child: Row(
                         children: [
@@ -485,8 +521,6 @@ class _HomePageState extends State<HomePage> {
                         ],
                       ),
                     ),
-
-                    // Match Time or Live Score
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Text(
@@ -498,8 +532,6 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
                     ),
-
-                    // Right Team
                     Expanded(
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.end,
@@ -525,8 +557,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-
-            // Bottom label: مباشر على التلفاز ←
             Positioned(
               bottom: 10,
               left: 0,
@@ -556,38 +586,38 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // 3) Numbered Top Movie Poster Card (1, 2, 3... with rating badge & bookmark)
-  Widget _buildRankedMovieCard(
-      ChannelMovie movie, int rank, bool isLiked, String catName) {
+  Widget _buildPosterCard({
+    required ChannelMovie movie,
+    required String catName,
+    required bool isLiked,
+    required double width,
+    bool isNew = false,
+    VoidCallback? onTap,
+  }) {
     final ratingStr = (movie.rating != null && movie.rating!.isNotEmpty)
         ? movie.rating!
         : (movie.rating5based ?? "8.5");
 
     return GestureDetector(
-      onTap: () {
-        router.pushNamed(
-          screenMoviesDetails,
-          queryParameters: {"channel_name": catName},
-          extra: movie,
-        );
-      },
+      onTap: onTap ??
+          () {
+            router.pushNamed(
+              screenMoviesDetails,
+              queryParameters: {"channel_name": catName},
+              extra: movie,
+            );
+          },
       child: Container(
-        width: 152,
-        height: 230,
-        margin: const EdgeInsets.only(left: 12),
+        width: width,
+        height: width * 1.72,
+        margin: const EdgeInsets.only(left: 10),
         child: Stack(
           children: [
             Positioned.fill(
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(10),
                 child: Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF1B252D),
-                    border: Border.all(
-                      color: const Color(0x40D5B055),
-                      width: 1,
-                    ),
-                  ),
+                  color: const Color(0xFF1B252D),
                   child: CachedNetworkImage(
                     imageUrl: movie.streamIcon ?? "",
                     fit: BoxFit.cover,
@@ -597,116 +627,86 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-            Positioned.fill(
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withOpacity(0.15),
-                      Colors.transparent,
-                      Colors.black.withOpacity(0.82),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            // Rating badge + optional "جديد" badge (top-left)
             Positioned(
-              top: 8,
-              right: 8,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.75),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0x80D5B055),
-                    width: 0.8,
-                  ),
-                ),
+              top: 7,
+              left: 7,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      ratingStr,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.bold,
+                  if (isNew) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE23B3B),
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      child: Text(
+                        "جديد",
+                        style: styleBody.copyWith(
+                          fontSize: 9.5,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 3),
-                    const Icon(
-                      FluentIcons.favorite_star_fill,
-                      size: 10,
-                      color: Color(0xFFFCE38A),
+                    const SizedBox(width: 4),
+                  ],
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xE012151B),
+                      borderRadius: BorderRadius.circular(5),
                     ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          ratingStr,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        const Icon(
+                          FluentIcons.favorite_star_fill,
+                          size: 9,
+                          color: Color(0xFFF5A623),
+                        ),
+                      ],
+                    ),
+                  ),
                   ],
                 ),
               ),
             ),
+            // Bookmark (top-right)
             Positioned(
-              top: 8,
-              left: 8,
+              top: 7,
+              right: 7,
               child: GestureDetector(
                 onTap: () {
                   context
                       .read<FavoritesCubit>()
                       .addMovie(movie, isAdd: !isLiked);
                 },
-                child: Container(
-                  padding: const EdgeInsets.all(5),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.55),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(
-                    isLiked
-                        ? FluentIcons.single_bookmark_solid
-                        : FluentIcons.single_bookmark,
-                    size: 15,
-                    color: isLiked
-                        ? const Color(0xFFFCE38A)
-                        : Colors.white.withOpacity(0.85),
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -8,
-              right: 6,
-              child: Text(
-                "$rank",
-                style: TextStyle(
-                  fontFamily: kFontFamily,
-                  fontSize: 82,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white.withOpacity(0.88),
+                child: Icon(
+                  isLiked
+                      ? FluentIcons.single_bookmark_solid
+                      : FluentIcons.single_bookmark,
+                  size: 19,
+                  color: isLiked
+                      ? const Color(0xFFFCE38A)
+                      : Colors.white.withOpacity(0.9),
                   shadows: const [
-                    Shadow(
-                      color: Colors.black,
-                      blurRadius: 16,
-                      offset: Offset(2, 4),
-                    ),
+                    Shadow(color: Colors.black, blurRadius: 6),
                   ],
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 8,
-              left: 8,
-              right: 52,
-              child: Text(
-                movie.name ?? "",
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: styleBody.copyWith(
-                  fontSize: 11,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
                 ),
               ),
             ),
@@ -716,11 +716,141 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  Widget _buildPosterRow(Future<List<ChannelMovie>>? future,
+      {required String catName, bool markNew = false}) {
+    return SizedBox(
+      height: ((getSize(context).width - 28 - 20) / 3) * 1.72,
+      child: BlocBuilder<FavoritesCubit, FavoritesState>(
+        builder: (context, favState) {
+          return FutureBuilder<List<ChannelMovie>>(
+            future: future,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CardDetailsLoading());
+              }
+              final movies = snapshot.data ?? [];
+              if (movies.isEmpty) {
+                return Center(
+                  child: GestureDetector(
+                    onTap: _openBestMoviesPage,
+                    child: Text(
+                      "اضغط هنا لتصفح مكتبة الأفلام الكاملة ←",
+                      style: styleBody.copyWith(color: const Color(0xFFFCE38A)),
+                    ),
+                  ),
+                );
+              }
+              final cardWidth = (getSize(context).width - 28 - 20) / 3;
+              return ListView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.zero,
+                itemCount: movies.length > 10 ? 10 : movies.length,
+                itemBuilder: (_, idx) {
+                  final m = movies[idx];
+                  final liked = favState.movies
+                      .any((f) => f.streamId == m.streamId);
+                  return _buildPosterCard(
+                    movie: m,
+                    catName: catName,
+                    isLiked: liked,
+                    width: cardWidth,
+                    isNew: markNew && idx < 3,
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildHistoryCircles() {
+    return BlocBuilder<WatchingCubit, WatchingState>(
+      builder: (context, watchState) {
+        final lives = watchState.videos;
+        if (lives.isEmpty) {
+          return Container(
+            height: 96,
+            alignment: Alignment.centerRight,
+            child: Text(
+              "لا يوجد سجل مشاهدة بعد",
+              style: styleBody.copyWith(color: const Color(0xFF8A949E)),
+            ),
+          );
+        }
+        final items = lives.length > 10 ? lives.take(10).toList() : lives;
+        return SizedBox(
+          height: 104,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.zero,
+            itemCount: items.length,
+            itemBuilder: (_, idx) {
+              final ch = items[idx];
+              return GestureDetector(
+                onTap: () => router.pushNamed(screenLive),
+                child: Container(
+                  width: 82,
+                  margin: const EdgeInsets.only(left: 10),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 66,
+                        height: 66,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: const Color(0xFF141A22),
+                          border: Border.all(
+                            color: const Color(0x66D5B055),
+                            width: 1.4,
+                          ),
+                        ),
+                        padding: const EdgeInsets.all(6),
+                        child: ClipOval(
+                          child: CachedNetworkImage(
+                            imageUrl: ch.image ?? "",
+                            fit: BoxFit.cover,
+                            placeholder: (_, __) => const Icon(
+                              FluentIcons.t_v_monitor,
+                              size: 22,
+                              color: Color(0xFFD5B055),
+                            ),
+                            errorWidget: (_, __, ___) => const Icon(
+                              FluentIcons.t_v_monitor,
+                              size: 22,
+                              color: Color(0xFFD5B055),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        ch.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: styleBody.copyWith(
+                          fontSize: 10.5,
+                          color: const Color(0xFFB0B8C0),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<CategoriesCubit, CategoriesState>(
       builder: (context, catState) {
-        _ensureTopMoviesLoaded(catState.movies);
+        _ensureMoviesLoaded(catState.movies);
         final liveCount =
             catState.lives.isNotEmpty ? "${catState.lives.length}" : "254";
         final movieCount =
@@ -730,6 +860,10 @@ class _HomePageState extends State<HomePage> {
         final matchesBadgeCount = _todayTotalMatches > 0
             ? "$_todayTotalMatches"
             : liveCount;
+        final movieCatName = catState.movies.isNotEmpty
+            ? (catState.movies.first.categoryName ?? "")
+            : "";
+        final cardWidth = (getSize(context).width - 28 - 20) / 3;
 
         return Directionality(
           textDirection: TextDirection.rtl,
@@ -755,20 +889,15 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1) Top Bar: [★ Alzaabi Pro] on right, [🔔] & [👤] on left
+                    // 1) Top Bar: [احصل على Pro] on right, [👤] & [🔔] on left
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         GestureDetector(
-                          onTap: () {
-                            showDialog(
-                              context: context,
-                              builder: (_) => const SettingsPage(),
-                            );
-                          },
+                          onTap: () => router.pushNamed(screenSettings),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 7),
+                                horizontal: 16, vertical: 8),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [Color(0xFFE5C158), Color(0xFF9A711C)],
@@ -792,9 +921,9 @@ class _HomePageState extends State<HomePage> {
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
-                                  "Alzaabi Pro",
+                                  "احصل على Pro",
                                   style: styleTitle.copyWith(
-                                    fontSize: 13,
+                                    fontSize: 13.5,
                                     color: const Color(0xFF090C10),
                                   ),
                                 ),
@@ -802,65 +931,69 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ),
                         ),
-                        Row(
-                          children: [
-                            GestureDetector(
-                              onTap: () {
-                                setState(() => _loadingMatches = true);
-                                _loadTodayLiveMatches();
-                              },
-                              child: const Padding(
-                                padding: EdgeInsets.all(8.0),
-                                child: Icon(
-                                  FluentIcons.ringer,
-                                  size: 21,
-                                  color: Colors.white,
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Row(
+                            children: [
+                              GestureDetector(
+                                onTap: () {
+                                  context
+                                      .read<SettingsCubit>()
+                                      .disableMenu(true);
+                                  context.read<AuthBloc>().add(AuthLogOut());
+                                  router.goNamed(screenRegister);
+                                },
+                                child: const Padding(
+                                  padding: EdgeInsets.all(8.0),
+                                  child: Icon(
+                                    FluentIcons.contact,
+                                    size: 21,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 6),
-                            GestureDetector(
-                              onTap: () {
-                                context
-                                    .read<SettingsCubit>()
-                                    .disableMenu(true);
-                                context.read<AuthBloc>().add(AuthLogOut());
-                                router.goNamed(screenRegister);
-                              },
-                              child: const Padding(
-                                padding: EdgeInsets.all(8.0),
-                                child: Icon(
-                                  FluentIcons.contact,
-                                  size: 21,
-                                  color: Colors.white,
+                              GestureDetector(
+                                onTap: () {
+                                  setState(() => _loadingMatches = true);
+                                  _loadTodayLiveMatches();
+                                },
+                                child: const Padding(
+                                  padding: EdgeInsets.all(8.0),
+                                  child: Icon(
+                                    FluentIcons.ringer,
+                                    size: 21,
+                                    color: Colors.white,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
 
-                    // 2) Horizontal Row of 3 Main Category Square Cards (بث مباشر | أفلام | مسلسلات)
-                    SizedBox(
-                      height: 134,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          _buildTopCategoryCard(
+                    // 2) 3 Main Category Cards (بث مباشر | أفلام | مسلسلات)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildTopCategoryCard(
                             title: "بث مباشر",
-                            icon: FluentIcons.t_v_monitor_selected,
+                            icon: FluentIcons.t_v_monitor,
                             countText: liveCount,
                             gradientColors: const [
                               Color(0xFFE5C158),
                               Color(0xFF9A711C),
                             ],
                             borderColor: const Color(0xFFFCE38A),
-                            textColor: const Color(0xFF090C10),
+                            textColor: const Color(0xFF12100A),
+                            filledCount: true,
                             onTap: () => router.pushNamed(screenLive),
                           ),
-                          _buildTopCategoryCard(
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildTopCategoryCard(
                             title: "أفلام",
                             icon: FluentIcons.my_movies_t_v,
                             countText: movieCount,
@@ -868,11 +1001,15 @@ class _HomePageState extends State<HomePage> {
                               Color(0xFF3A2A10),
                               Color(0xFF1F1708),
                             ],
-                            borderColor: const Color(0x99D5B055),
+                            borderColor: const Color(0x80D5B055),
                             textColor: const Color(0xFFFCE38A),
+                            filledCount: false,
                             onTap: () => router.pushNamed(screenMovies),
                           ),
-                          _buildTopCategoryCard(
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildTopCategoryCard(
                             title: "مسلسلات",
                             icon: FluentIcons.video,
                             countText: serieCount,
@@ -882,24 +1019,25 @@ class _HomePageState extends State<HomePage> {
                             ],
                             borderColor: const Color(0x66D5B055),
                             textColor: Colors.white,
+                            filledCount: false,
                             onTap: () => router.pushNamed(screenSeries),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 18),
 
-                    // 3) "مباريات اليوم" Pill Button (Opens AllMatchesPage)
+                    // 3) "مباريات اليوم" Pill Button
                     Align(
                       alignment: Alignment.centerRight,
                       child: GestureDetector(
                         onTap: _openAllMatchesPage,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 7),
+                              horizontal: 14, vertical: 8),
                           decoration: BoxDecoration(
                             gradient: const LinearGradient(
-                              colors: [Color(0xFFD5B055), Color(0xFF9A711C)],
+                              colors: [Color(0xFFE5C158), Color(0xFF9A711C)],
                             ),
                             borderRadius: BorderRadius.circular(24),
                           ),
@@ -910,14 +1048,14 @@ class _HomePageState extends State<HomePage> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 9, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withOpacity(0.28),
+                                  color: Colors.white.withOpacity(0.85),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Text(
                                   matchesBadgeCount,
                                   style: styleBody.copyWith(
                                     fontSize: 12,
-                                    color: Colors.white,
+                                    color: const Color(0xFF5A4310),
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -933,7 +1071,7 @@ class _HomePageState extends State<HomePage> {
                               const SizedBox(width: 8),
                               const Icon(
                                 FluentIcons.chevron_left,
-                                size: 12,
+                                size: 13,
                                 color: Color(0xFF090C10),
                               ),
                             ],
@@ -943,7 +1081,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 14),
 
-                    // 4) Horizontal Carousel of Real Today's Stadium Match Cards
+                    // 4) Real Today's Match Cards
                     SizedBox(
                       height: 160,
                       child: _loadingMatches
@@ -973,91 +1111,33 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 22),
 
-                    // 5) "أفضل الأفلام" Header + "الكل" Pill Button
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          "أفضل الأفلام",
-                          style: styleTitle.copyWith(
-                            fontSize: 17,
-                            color: Colors.white,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () => router.pushNamed(screenMovies),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 6),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFD5B055), Color(0xFF9A711C)],
-                              ),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              "الكل",
-                              style: styleBody.copyWith(
-                                fontSize: 12.5,
-                                color: const Color(0xFF090C10),
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                    // 5) أفضل الأفلام
+                    _buildSectionHeader("أفضل الأفلام", _openBestMoviesPage),
                     const SizedBox(height: 12),
-
-                    // 6) Horizontal Carousel of Numbered Top Movies (1, 2, 3...)
-                    SizedBox(
-                      height: 232,
-                      child: BlocBuilder<FavoritesCubit, FavoritesState>(
-                        builder: (context, favState) {
-                          return FutureBuilder<List<ChannelMovie>>(
-                            future: _topMoviesFuture,
-                            builder: (context, snapshot) {
-                              if (snapshot.connectionState ==
-                                  ConnectionState.waiting) {
-                                return const Center(
-                                    child: CardDetailsLoading());
-                              }
-                              final movies = snapshot.data ?? [];
-                              if (movies.isEmpty) {
-                                return Center(
-                                  child: GestureDetector(
-                                    onTap: () =>
-                                        router.pushNamed(screenMovies),
-                                    child: Text(
-                                      "اضغط هنا لتصفح مكتبة الأفلام الكاملة ←",
-                                      style: styleBody.copyWith(
-                                        color: const Color(0xFFFCE38A),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }
-                              final catName = catState.movies.isNotEmpty
-                                  ? (catState.movies.first.categoryName ?? "")
-                                  : "";
-                              return ListView.builder(
-                                scrollDirection: Axis.horizontal,
-                                itemCount:
-                                    movies.length > 10 ? 10 : movies.length,
-                                itemBuilder: (_, idx) {
-                                  final m = movies[idx];
-                                  final liked = favState.movies
-                                      .any((f) => f.streamId == m.streamId);
-                                  return _buildRankedMovieCard(
-                                      m, idx + 1, liked, catName);
-                                },
-                              );
-                            },
-                          );
-                        },
-                      ),
+                    _buildPosterRow(
+                      _topMoviesFuture,
+                      catName: movieCatName,
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 22),
+
+                    // 6) أضيف حديثاً
+                    _buildSectionHeader("أضيف حديثاً", _openBestMoviesPage),
+                    const SizedBox(height: 12),
+                    _buildPosterRow(
+                      _recentMoviesFuture,
+                      catName: movieCatName,
+                      markNew: true,
+                    ),
+                    const SizedBox(height: 22),
+
+                    // 7) السجل
+                    _buildSectionHeader(
+                      "السجل",
+                      () => router.pushNamed(screenArchive),
+                    ),
+                    const SizedBox(height: 10),
+                    _buildHistoryCircles(),
+                    const SizedBox(height: 96),
                   ],
                 ),
               ),
@@ -1070,7 +1150,406 @@ class _HomePageState extends State<HomePage> {
 }
 
 // ============================================================================
-// ALL MATCHES PAGE ("كل المباريات" — Matches Screenshot 2 100%, Live Auto-Updated)
+// BEST MOVIES PAGE ("أفضل الأفلام" — 3-column poster grid, auto refresh)
+// ============================================================================
+class BestMoviesPage extends StatefulWidget {
+  const BestMoviesPage({super.key});
+
+  @override
+  State<BestMoviesPage> createState() => _BestMoviesPageState();
+}
+
+class _BestMoviesPageState extends State<BestMoviesPage> {
+  Future<List<ChannelMovie>>? _future;
+  String? _catId;
+  String _catName = "";
+  int _refreshKey = 0;
+
+  Future<List<ChannelMovie>> _load() async {
+    final catState = context.read<CategoriesCubit>().state;
+    if (catState.movies.isEmpty) return [];
+    final cat = catState.movies.first;
+    _catId = cat.categoryId.toString();
+    _catName = cat.categoryName ?? "";
+    return MoviesLocale.getMoviesByCaty(_catId!, page: 1, pageSize: 90);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _future = Future.microtask(_load);
+  }
+
+  void _refresh() {
+    setState(() {
+      _refreshKey++;
+      _future = Future.microtask(_load);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF080B0F), Color(0xFF0A0D12)],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Header: [→] right, title center, [↻] left
+              Container(
+                height: 54,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: const Padding(
+                        padding: EdgeInsets.all(6.0),
+                        child: Icon(
+                          FluentIcons.forward,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      "أفضل الأفلام",
+                      style: styleTitle.copyWith(
+                        fontSize: 20,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: _refresh,
+                      child: const Padding(
+                        padding: EdgeInsets.all(6.0),
+                        child: Icon(
+                          FluentIcons.refresh,
+                          size: 19,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: BlocBuilder<FavoritesCubit, FavoritesState>(
+                  builder: (context, favState) {
+                    return FutureBuilder<List<ChannelMovie>>(
+                      key: ValueKey(_refreshKey),
+                      future: _future,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState ==
+                            ConnectionState.waiting) {
+                          return const Center(child: CardDetailsLoading());
+                        }
+                        final movies = snapshot.data ?? [];
+                        if (movies.isEmpty) {
+                          return Center(
+                            child: Text(
+                              "لا توجد أفلام متاحة حالياً",
+                              style: styleBody.copyWith(
+                                color: const Color(0xFF8A949E),
+                              ),
+                            ),
+                          );
+                        }
+                        return GridView.builder(
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 90),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            childAspectRatio: 0.57,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                          ),
+                          itemCount: movies.length,
+                          itemBuilder: (_, idx) {
+                            final m = movies[idx];
+                            final rating =
+                                (m.rating != null && m.rating!.isNotEmpty)
+                                    ? m.rating!
+                                    : (m.rating5based ?? "8.5");
+                            final liked =
+                                favState.movies.any((f) => f.streamId == m.streamId);
+                            return GestureDetector(
+                              onTap: () {
+                                router.pushNamed(
+                                  screenMoviesDetails,
+                                  queryParameters: {"channel_name": _catName},
+                                  extra: m,
+                                );
+                              },
+                              child: Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        color: const Color(0xFF141A22),
+                                        child: CachedNetworkImage(
+                                          imageUrl: m.streamIcon ?? "",
+                                          fit: BoxFit.cover,
+                                          placeholder: (_, __) =>
+                                              const CardNoImage(),
+                                          errorWidget: (_, __, ___) =>
+                                              const CardNoImage(),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 6,
+                                    left: 6,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 6, vertical: 3),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xE012151B),
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            rating,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 3),
+                                          const Icon(
+                                            FluentIcons.favorite_star_fill,
+                                            size: 9,
+                                            color: Color(0xFFF5A623),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    bottom: 6,
+                                    left: 0,
+                                    right: 0,
+                                    child: Center(
+                                      child: GestureDetector(
+                                        onTap: () {
+                                          context
+                                              .read<FavoritesCubit>()
+                                              .addMovie(m, isAdd: !liked);
+                                        },
+                                        child: Icon(
+                                          liked
+                                              ? FluentIcons
+                                                  .single_bookmark_solid
+                                              : FluentIcons.single_bookmark,
+                                          size: 20,
+                                          color: liked
+                                              ? const Color(0xFFFCE38A)
+                                              : Colors.white.withOpacity(0.85),
+                                          shadows: const [
+                                            Shadow(
+                                                color: Colors.black,
+                                                blurRadius: 6),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// TV ARCHIVE PAGE ("أرشيف التلفاز" — empty state + refresh)
+// ============================================================================
+class ArchivePage extends StatefulWidget {
+  const ArchivePage({super.key});
+
+  @override
+  State<ArchivePage> createState() => _ArchivePageState();
+}
+
+class _ArchivePageState extends State<ArchivePage> {
+  bool _refreshing = false;
+
+  void _refreshData() {
+    setState(() => _refreshing = true);
+    context
+        .read<DownloadBloc>()
+        .add(DownloadLivesEvent(forceAll: false));
+    Future.delayed(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _refreshing = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        color: const Color(0xFF07090D),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Header: [→] right, title center, grid icon, search icon left
+              Container(
+                height: 54,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: const Padding(
+                        padding: EdgeInsets.all(6.0),
+                        child: Icon(
+                          FluentIcons.forward,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      "أرشيف التلفاز",
+                      style: styleTitle.copyWith(
+                        fontSize: 20,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const Spacer(),
+                    const Padding(
+                      padding: EdgeInsets.all(6.0),
+                      child: Icon(
+                        FluentIcons.view_all,
+                        size: 19,
+                        color: Colors.white,
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => router.pushNamed(screenLive),
+                      child: const Padding(
+                        padding: EdgeInsets.all(6.0),
+                        child: Icon(
+                          FluentIcons.search,
+                          size: 19,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        FluentIcons.history,
+                        size: 66,
+                        color: Color(0xFF2B333D),
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        "لا توجد أرشيف فئات",
+                        style: styleTitle.copyWith(
+                          fontSize: 17,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        "تحديث القنوات أو فحص القائمة",
+                        style: styleBody.copyWith(
+                          fontSize: 12.5,
+                          color: const Color(0xFF8A949E),
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+                      GestureDetector(
+                        onTap: _refreshData,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 22, vertical: 11),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1A2029),
+                            borderRadius: BorderRadius.circular(26),
+                            border: Border.all(
+                              color: const Color(0x33D5B055),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                "تحديث البيانات",
+                                style: styleBody.copyWith(
+                                  fontSize: 13.5,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              _refreshing
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: ProgressRing(
+                                        strokeWidth: 2,
+                                        activeColor: Color(0xFFD5B055),
+                                      ),
+                                    )
+                                  : const Icon(
+                                      FluentIcons.refresh,
+                                      size: 15,
+                                      color: Color(0xFFD5B055),
+                                    ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 100),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================================
+// ALL MATCHES PAGE ("كل المباريات" — live auto-updated ESPN scoreboard)
 // ============================================================================
 class AllMatchesPage extends StatefulWidget {
   const AllMatchesPage({super.key});
@@ -1097,7 +1576,6 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
 
   Future<void> _loadAllDays() async {
     setState(() => _loading = true);
-    // Load today first for instant display
     final todayGroups =
         await LiveMatchesService.fetchMatchesForDate(_days[0]);
     int todayCount = 0;
@@ -1112,7 +1590,6 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
       });
     }
 
-    // Preload upcoming 4 days in background for date tabs count badges
     for (int i = 1; i < _days.length; i++) {
       final groups = await LiveMatchesService.fetchMatchesForDate(_days[i]);
       int cnt = 0;
@@ -1178,7 +1655,6 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
         child: SafeArea(
           child: Column(
             children: [
-              // 1) Top Header Bar: [→] on right + "كل المباريات"
               Container(
                 height: 56,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1207,8 +1683,6 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                   ],
                 ),
               ),
-
-              // 2) Horizontal Date Tabs Bar (اليوم [14] | 02-12 [36] | 03-12 [24]...)
               Container(
                 height: 48,
                 decoration: const BoxDecoration(
@@ -1286,8 +1760,6 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                   },
                 ),
               ),
-
-              // 3) Collapsible League Cards List (Matches Screenshot 2 100%)
               Expanded(
                 child: _loading && activeGroups.isEmpty
                     ? const Center(child: CardDetailsLoading())
@@ -1320,7 +1792,6 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                                 ),
                                 child: Column(
                                   children: [
-                                    // League Header Row
                                     GestureDetector(
                                       onTap: () {
                                         setState(() {
@@ -1384,8 +1855,6 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                                         ),
                                       ),
                                     ),
-
-                                    // Matches inside League
                                     if (!isCollapsed)
                                       for (int mIdx = 0;
                                           mIdx < group.matches.length;
@@ -1414,16 +1883,13 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                                                       TextDirection.ltr,
                                                   child: Row(
                                                     children: [
-                                                      // Bell icon on far left
                                                       const Icon(
                                                         FluentIcons.ringer,
                                                         size: 18,
-                                                        color:
-                                                            Color(0xFF7C8594),
+                                                        color: Color(
+                                                            0xFF7C8594),
                                                       ),
                                                       const SizedBox(width: 10),
-
-                                                      // Left Team Name + Crest
                                                       Expanded(
                                                         child: Row(
                                                           mainAxisAlignment:
@@ -1459,8 +1925,6 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                                                           ],
                                                         ),
                                                       ),
-
-                                                      // Center Time / Score
                                                       Padding(
                                                         padding:
                                                             const EdgeInsets
@@ -1477,8 +1941,6 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                                                           ),
                                                         ),
                                                       ),
-
-                                                      // Right Team Crest + Name
                                                       Expanded(
                                                         child: Row(
                                                           children: [

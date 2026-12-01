@@ -57,10 +57,7 @@ class AppBarMain extends StatelessWidget {
                                   context
                                       .read<SearchCubit>()
                                       .addSearch("", null, false);
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) => const SettingsPage(),
-                                  );
+                                  router.pushNamed(screenSettings);
                                 },
                               ),
                               CommandBarButton(

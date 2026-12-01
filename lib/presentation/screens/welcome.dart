@@ -78,6 +78,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final loc = locationName;
     final isHome = loc == "/$screenHome" || loc == screenHome;
+    final isSettings = loc.contains(screenSettings);
+    final isArchive = loc.contains(screenArchive);
     if (loc.contains(screenHome)) {
       topIndex = 0;
     } else if (loc.contains(screenMovies)) {
@@ -86,6 +88,10 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       topIndex = 2;
     } else if (loc.contains(screenLive)) {
       topIndex = 3;
+    } else if (isSettings) {
+      topIndex = 4;
+    } else if (isArchive) {
+      topIndex = 5;
     }
 
     return BlocBuilder<SettingsCubit, SettingsState>(
@@ -98,8 +104,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             children: [
               Column(
                 children: [
-                  // Show top search/back bar only on inner pages; HomePage has its own header matching the screenshot
-                  if (!isHome)
+                  // Inner pages get the search bar; Home / Settings / Archive have their own headers
+                  if (!isHome && !isSettings && !isArchive)
                     Container(
                       height: 54,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -181,25 +187,20 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             },
                           ),
 
-                          // 4. History / Switch Saved Codes
+                          // 4. Archive / History (opens أرشيف التلفاز)
                           _buildDockIcon(
                             icon: FluentIcons.history,
-                            active: topIndex == 3,
+                            active: topIndex == 5,
                             onTap: () =>
-                                _navigateTab(3, screenLive, disableMenu),
+                                _navigateTab(5, screenArchive, disableMenu),
                           ),
 
                           // 5. Settings Gear (on the left)
                           _buildDockIcon(
                             icon: FluentIcons.settings,
-                            active: false,
-                            onTap: () {
-                              if (disableMenu) return;
-                              showDialog(
-                                context: context,
-                                builder: (_) => const SettingsPage(),
-                              );
-                            },
+                            active: topIndex == 4,
+                            onTap: () =>
+                                _navigateTab(4, screenSettings, disableMenu),
                           ),
                         ],
                       ),

@@ -7,6 +7,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/material.dart' as material;
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -31,6 +32,7 @@ import '../../logic/cubits/categories/categories_cubit.dart';
 import '../../logic/cubits/favorites/favorites_cubit.dart';
 import '../../logic/cubits/search/search_cubit.dart';
 import '../../logic/cubits/settings/settings_cubit.dart';
+import '../../logic/cubits/watch/watching_cubit.dart';
 import '../../repository/api/api.dart';
 import '../../repository/models/category.dart';
 import '../../repository/models/channel_live.dart';
