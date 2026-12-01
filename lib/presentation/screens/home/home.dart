@@ -2,6 +2,180 @@ part of '../screens.dart';
 
 bool kIsArabicLang = true;
 
+class LiveMatchItem {
+  final String id;
+  final String leagueName;
+  final String homeName;
+  final String awayName;
+  final String homeLogo;
+  final String awayLogo;
+  final String timeOrScore;
+  final bool isLive;
+
+  const LiveMatchItem({
+    required this.id,
+    required this.leagueName,
+    required this.homeName,
+    required this.awayName,
+    required this.homeLogo,
+    required this.awayLogo,
+    required this.timeOrScore,
+    this.isLive = false,
+  });
+}
+
+class LiveLeagueGroup {
+  final String leagueId;
+  final String leagueName;
+  final String leagueLogo;
+  final List<LiveMatchItem> matches;
+
+  const LiveLeagueGroup({
+    required this.leagueId,
+    required this.leagueName,
+    required this.leagueLogo,
+    required this.matches,
+  });
+}
+
+class LiveMatchesService {
+  static final Dio _http = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 12),
+      receiveTimeout: const Duration(seconds: 12),
+      headers: const {'User-Agent': 'Mozilla/5.0'},
+    ),
+  );
+
+  static final Map<String, List<LiveLeagueGroup>> _cache = {};
+
+  static String formatDateKey(DateTime dt) {
+    final y = dt.year.toString().padLeft(4, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return "$y$m$d";
+  }
+
+  static String formatTabDateLabel(DateTime dt, int index) {
+    if (index == 0) return "اليوم";
+    final d = dt.day.toString().padLeft(2, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    return "$d-$m";
+  }
+
+  static String _formatKickoffOrScore(Map<String, dynamic> ev,
+      Map<String, dynamic> home, Map<String, dynamic> away) {
+    final status = (ev['status'] ?? '').toString().toLowerCase();
+    final hScore = (home['score'] ?? '').toString().trim();
+    final aScore = (away['score'] ?? '').toString().trim();
+
+    if (status == 'in' || status == 'post') {
+      if (hScore.isNotEmpty && aScore.isNotEmpty) {
+        return "$hScore - $aScore";
+      }
+    }
+
+    final rawDate = (ev['date'] ?? '').toString();
+    try {
+      final dt = DateTime.parse(rawDate).toLocal();
+      final hh = dt.hour.toString().padLeft(2, '0');
+      final mm = dt.minute.toString().padLeft(2, '0');
+      return "$hh:$mm";
+    } catch (_) {
+      return "22:00";
+    }
+  }
+
+  static Future<List<LiveLeagueGroup>> fetchMatchesForDate(
+      DateTime date) async {
+    final key = formatDateKey(date);
+    if (_cache.containsKey(key) && _cache[key]!.isNotEmpty) {
+      return _cache[key]!;
+    }
+
+    final List<LiveLeagueGroup> groups = [];
+    try {
+      final url =
+          "https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=soccer&dates=$key";
+      final res = await _http.get<String>(url);
+      if (res.statusCode == 200 && res.data != null) {
+        final Map<String, dynamic> data = jsonDecode(res.data!);
+        final sports = data['sports'];
+        if (sports is List && sports.isNotEmpty) {
+          final leagues = sports[0]['leagues'];
+          if (leagues is List) {
+            for (final lg in leagues) {
+              if (lg is! Map<String, dynamic>) continue;
+              final lName =
+                  (lg['shortName'] ?? lg['name'] ?? 'Football').toString();
+              final lId = (lg['id'] ?? lName).toString();
+              final events = lg['events'];
+              if (events is! List || events.isEmpty) continue;
+
+              final List<LiveMatchItem> matchList = [];
+              for (final ev in events) {
+                if (ev is! Map<String, dynamic>) continue;
+                final comps = ev['competitors'];
+                if (comps is! List || comps.length < 2) continue;
+
+                Map<String, dynamic> home =
+                    comps[0] as Map<String, dynamic>;
+                Map<String, dynamic> away =
+                    comps[1] as Map<String, dynamic>;
+                for (final c in comps) {
+                  if (c is Map<String, dynamic>) {
+                    if (c['homeAway'] == 'home') home = c;
+                    if (c['homeAway'] == 'away') away = c;
+                  }
+                }
+
+                final hName =
+                    (home['displayName'] ?? home['name'] ?? '').toString();
+                final aName =
+                    (away['displayName'] ?? away['name'] ?? '').toString();
+                final hLogo = (home['logo'] ?? '').toString();
+                final aLogo = (away['logo'] ?? '').toString();
+                final status = (ev['status'] ?? '').toString().toLowerCase();
+
+                matchList.add(
+                  LiveMatchItem(
+                    id: (ev['id'] ?? '${hName}_$aName').toString(),
+                    leagueName: lName,
+                    homeName: hName,
+                    awayName: aName,
+                    homeLogo: hLogo,
+                    awayLogo: aLogo,
+                    timeOrScore: _formatKickoffOrScore(ev, home, away),
+                    isLive: status == 'in',
+                  ),
+                );
+              }
+
+              if (matchList.isNotEmpty) {
+                groups.add(
+                  LiveLeagueGroup(
+                    leagueId: lId,
+                    leagueName: lName,
+                    leagueLogo: "",
+                    matches: matchList,
+                  ),
+                );
+              }
+            }
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("Error fetchMatchesForDate($key): $e");
+    }
+
+    if (groups.isNotEmpty) {
+      _cache[key] = groups;
+    }
+    return groups;
+  }
+}
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -12,49 +186,87 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   Future<List<ChannelMovie>>? _topMoviesFuture;
   String? _loadedMovieCatId;
+  List<LiveMatchItem> _todayFlatMatches = [];
+  int _todayTotalMatches = 0;
+  bool _loadingMatches = true;
 
-  final List<Map<String, String>> _todayMatches = const [
-    {
-      "league": "دوري أبطال أوروبا",
-      "team1": "Inter Milan",
-      "team2": "Genoa",
-      "time": "22:00",
-      "t1Color": "0xFF00529F",
-      "t2Color": "0xFFA50044",
-    },
-    {
-      "league": "Premier League",
-      "team1": "Arsenal",
-      "team2": "Coventry City",
-      "time": "20:30",
-      "t1Color": "0xFFEF0107",
-      "t2Color": "0xFF6CABDD",
-    },
-    {
-      "league": "دوري روشن السعودي",
-      "team1": "الهلال",
-      "team2": "النصر",
-      "time": "21:00",
-      "t1Color": "0xFF004B9B",
-      "t2Color": "0xFFF5C400",
-    },
-    {
-      "league": "دوري أدنوك للمحترفين",
-      "team1": "العين",
-      "team2": "الوصل",
-      "time": "19:45",
-      "t1Color": "0xFF5B2C83",
-      "t2Color": "0xFFD4AF37",
-    },
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _loadTodayLiveMatches();
+  }
+
+  Future<void> _loadTodayLiveMatches() async {
+    final groups =
+        await LiveMatchesService.fetchMatchesForDate(DateTime.now());
+    final flat = <LiveMatchItem>[];
+    for (final g in groups) {
+      flat.addAll(g.matches);
+    }
+    if (mounted) {
+      setState(() {
+        _todayFlatMatches = flat;
+        _todayTotalMatches = flat.length;
+        _loadingMatches = false;
+      });
+    }
+  }
 
   void _ensureTopMoviesLoaded(List<CategoryModel> movieCats) {
     if (movieCats.isEmpty) return;
     final firstId = movieCats.first.categoryId.toString();
     if (_topMoviesFuture == null || _loadedMovieCatId != firstId) {
       _loadedMovieCatId = firstId;
-      _topMoviesFuture = MoviesLocale.getMoviesByCaty(firstId, page: 1, pageSize: 12);
+      _topMoviesFuture =
+          MoviesLocale.getMoviesByCaty(firstId, page: 1, pageSize: 12);
     }
+  }
+
+  void _openAllMatchesPage() {
+    Navigator.of(context).push(
+      material.MaterialPageRoute(
+        builder: (_) => const AllMatchesPage(),
+      ),
+    );
+  }
+
+  Widget _buildTeamCrest(String logoUrl, {double size = 34}) {
+    if (logoUrl.isNotEmpty && logoUrl.startsWith("http")) {
+      return SizedBox(
+        width: size,
+        height: size,
+        child: CachedNetworkImage(
+          imageUrl: logoUrl,
+          fit: BoxFit.contain,
+          placeholder: (_, __) => Icon(
+            FontAwesomeIcons.shieldHalved,
+            size: size * 0.6,
+            color: const Color(0xFFD5B055),
+          ),
+          errorWidget: (_, __, ___) => Icon(
+            FontAwesomeIcons.shieldHalved,
+            size: size * 0.6,
+            color: const Color(0xFFD5B055),
+          ),
+        ),
+      );
+    }
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B252D),
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFD5B055), width: 1.2),
+      ),
+      child: Center(
+        child: Icon(
+          FontAwesomeIcons.shieldHalved,
+          size: size * 0.52,
+          color: const Color(0xFFFCE38A),
+        ),
+      ),
+    );
   }
 
   // 1) Top 3 Category Square Cards (بث مباشر | أفلام | مسلسلات) using App's Golden/Dark Colors
@@ -138,12 +350,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  // 2) Stadium Match Card (Matches screenshot stadium card layout with app's golden/dark theme)
-  Widget _buildMatchCard(Map<String, String> match) {
+  // 2) Stadium Match Card on HomePage (Real Live Matches from API)
+  Widget _buildMatchCard(LiveMatchItem match) {
     return GestureDetector(
       onTap: () => router.pushNamed(screenLive),
       child: Container(
-        width: 278,
+        width: 286,
         height: 158,
         margin: const EdgeInsets.only(left: 12),
         decoration: BoxDecoration(
@@ -168,7 +380,7 @@ class _HomePageState extends State<HomePage> {
         ),
         child: Stack(
           children: [
-            // Pitch turf stripes effect at bottom
+            // Pitch turf gradient at bottom
             Positioned(
               left: 0,
               right: 0,
@@ -219,11 +431,16 @@ class _HomePageState extends State<HomePage> {
                           color: Color(0xFFFCE38A),
                         ),
                         const SizedBox(width: 6),
-                        Text(
-                          match["league"] ?? "",
-                          style: styleBody.copyWith(
-                            fontSize: 11,
-                            color: Colors.white,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 165),
+                          child: Text(
+                            match.leagueName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: styleBody.copyWith(
+                              fontSize: 11,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ],
@@ -238,7 +455,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
 
-            // Center row: Team 1 vs Team 2
+            // Center row: Away Team vs Home Team with real logos
             Positioned(
               top: 56,
               left: 12,
@@ -254,44 +471,26 @@ class _HomePageState extends State<HomePage> {
                         children: [
                           Flexible(
                             child: Text(
-                              match["team2"] ?? "",
+                              match.awayName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: styleTitle.copyWith(
-                                fontSize: 13.5,
+                                fontSize: 13,
                                 color: Colors.white,
                               ),
                             ),
                           ),
                           const SizedBox(width: 7),
-                          Container(
-                            width: 30,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF9A711C),
-                              borderRadius: BorderRadius.circular(7),
-                              border: Border.all(
-                                color: const Color(0xFFFCE38A),
-                                width: 1.5,
-                              ),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                FontAwesomeIcons.shieldHalved,
-                                size: 15,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
+                          _buildTeamCrest(match.awayLogo, size: 32),
                         ],
                       ),
                     ),
 
-                    // Match Time
+                    // Match Time or Live Score
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       child: Text(
-                        match["time"] ?? "00:00",
+                        match.timeOrScore,
                         style: styleBody.copyWith(
                           fontSize: 12.5,
                           color: const Color(0xFFFCE38A),
@@ -305,34 +504,16 @@ class _HomePageState extends State<HomePage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          Container(
-                            width: 30,
-                            height: 34,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF1B252D),
-                              borderRadius: BorderRadius.circular(7),
-                              border: Border.all(
-                                color: const Color(0xFFD5B055),
-                                width: 1.5,
-                              ),
-                            ),
-                            child: const Center(
-                              child: Icon(
-                                FontAwesomeIcons.futbol,
-                                size: 15,
-                                color: Color(0xFFFCE38A),
-                              ),
-                            ),
-                          ),
+                          _buildTeamCrest(match.homeLogo, size: 32),
                           const SizedBox(width: 7),
                           Flexible(
                             child: Text(
-                              match["team1"] ?? "",
+                              match.homeName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.right,
                               style: styleTitle.copyWith(
-                                fontSize: 13.5,
+                                fontSize: 13,
                                 color: Colors.white,
                               ),
                             ),
@@ -396,7 +577,6 @@ class _HomePageState extends State<HomePage> {
         margin: const EdgeInsets.only(left: 12),
         child: Stack(
           children: [
-            // Poster Image
             Positioned.fill(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
@@ -417,8 +597,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-
-            // Subtle dark bottom gradient
             Positioned.fill(
               child: Container(
                 decoration: BoxDecoration(
@@ -435,8 +613,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-
-            // Top Rating Pill (e.g. 8.6 ★)
             Positioned(
               top: 8,
               right: 8,
@@ -472,8 +648,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-
-            // Top-left Bookmark / Favorite icon
             Positioned(
               top: 8,
               left: 8,
@@ -501,8 +675,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-
-            // Giant 3D Rank Number (1, 2, 3...) at bottom-right just like the screenshot
             Positioned(
               bottom: -8,
               right: 6,
@@ -523,8 +695,6 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-
-            // Movie title at bottom-left
             Positioned(
               bottom: 8,
               left: 8,
@@ -557,6 +727,9 @@ class _HomePageState extends State<HomePage> {
             catState.movies.isNotEmpty ? "${catState.movies.length}" : "7.0K";
         final serieCount =
             catState.series.isNotEmpty ? "${catState.series.length}" : "216";
+        final matchesBadgeCount = _todayTotalMatches > 0
+            ? "$_todayTotalMatches"
+            : liveCount;
 
         return Directionality(
           textDirection: TextDirection.rtl,
@@ -582,11 +755,10 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1) Top Bar: [★ احصل على Pro / Alzaabi VIP] on right, [🔔] & [👤] on left
+                    // 1) Top Bar: [★ Alzaabi Pro] on right, [🔔] & [👤] on left
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        // Right Pill Button: ★ Alzaabi Pro
                         GestureDetector(
                           onTap: () {
                             showDialog(
@@ -630,12 +802,13 @@ class _HomePageState extends State<HomePage> {
                             ),
                           ),
                         ),
-
-                        // Left Icons: Notification Bell & User Profile (Switch Playlist)
                         Row(
                           children: [
                             GestureDetector(
-                              onTap: () => router.pushNamed(screenDownload),
+                              onTap: () {
+                                setState(() => _loadingMatches = true);
+                                _loadTodayLiveMatches();
+                              },
                               child: const Padding(
                                 padding: EdgeInsets.all(8.0),
                                 child: Icon(
@@ -675,7 +848,6 @@ class _HomePageState extends State<HomePage> {
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         children: [
-                          // بث مباشر (Bright Gold Accent Card)
                           _buildTopCategoryCard(
                             title: "بث مباشر",
                             icon: FluentIcons.t_v_monitor_selected,
@@ -688,8 +860,6 @@ class _HomePageState extends State<HomePage> {
                             textColor: const Color(0xFF090C10),
                             onTap: () => router.pushNamed(screenLive),
                           ),
-
-                          // أفلام (Rich Warm Amber-Gold Card)
                           _buildTopCategoryCard(
                             title: "أفلام",
                             icon: FluentIcons.my_movies_t_v,
@@ -702,8 +872,6 @@ class _HomePageState extends State<HomePage> {
                             textColor: const Color(0xFFFCE38A),
                             onTap: () => router.pushNamed(screenMovies),
                           ),
-
-                          // مسلسلات (Deep Obsidian Slate-Gold Card)
                           _buildTopCategoryCard(
                             title: "مسلسلات",
                             icon: FluentIcons.video,
@@ -721,11 +889,11 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 18),
 
-                    // 3) "مباريات اليوم" Pill Button (Right-aligned)
+                    // 3) "مباريات اليوم" Pill Button (Opens AllMatchesPage)
                     Align(
                       alignment: Alignment.centerRight,
                       child: GestureDetector(
-                        onTap: () => router.pushNamed(screenLive),
+                        onTap: _openAllMatchesPage,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 7),
@@ -746,7 +914,7 @@ class _HomePageState extends State<HomePage> {
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Text(
-                                  liveCount,
+                                  matchesBadgeCount,
                                   style: styleBody.copyWith(
                                     fontSize: 12,
                                     color: Colors.white,
@@ -775,16 +943,33 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 14),
 
-                    // 4) Horizontal Carousel of Stadium Match Cards
+                    // 4) Horizontal Carousel of Real Today's Stadium Match Cards
                     SizedBox(
                       height: 160,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _todayMatches.length,
-                        itemBuilder: (_, idx) {
-                          return _buildMatchCard(_todayMatches[idx]);
-                        },
-                      ),
+                      child: _loadingMatches
+                          ? const Center(child: CardDetailsLoading())
+                          : _todayFlatMatches.isEmpty
+                              ? Center(
+                                  child: GestureDetector(
+                                    onTap: _openAllMatchesPage,
+                                    child: Text(
+                                      "اضغط هنا لعرض جدول المباريات الكامل ←",
+                                      style: styleBody.copyWith(
+                                        color: const Color(0xFFFCE38A),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : ListView.builder(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: _todayFlatMatches.length > 15
+                                      ? 15
+                                      : _todayFlatMatches.length,
+                                  itemBuilder: (_, idx) {
+                                    return _buildMatchCard(
+                                        _todayFlatMatches[idx]);
+                                  },
+                                ),
                     ),
                     const SizedBox(height: 22),
 
@@ -880,6 +1065,487 @@ class _HomePageState extends State<HomePage> {
           ),
         );
       },
+    );
+  }
+}
+
+// ============================================================================
+// ALL MATCHES PAGE ("كل المباريات" — Matches Screenshot 2 100%, Live Auto-Updated)
+// ============================================================================
+class AllMatchesPage extends StatefulWidget {
+  const AllMatchesPage({super.key});
+
+  @override
+  State<AllMatchesPage> createState() => _AllMatchesPageState();
+}
+
+class _AllMatchesPageState extends State<AllMatchesPage> {
+  late final List<DateTime> _days;
+  int _selectedDayIndex = 0;
+  final Map<int, List<LiveLeagueGroup>> _dayGroups = {};
+  final Map<int, int> _dayMatchCounts = {};
+  final Set<String> _collapsedLeagues = {};
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _days = List.generate(5, (i) => now.add(Duration(days: i)));
+    _loadAllDays();
+  }
+
+  Future<void> _loadAllDays() async {
+    setState(() => _loading = true);
+    // Load today first for instant display
+    final todayGroups =
+        await LiveMatchesService.fetchMatchesForDate(_days[0]);
+    int todayCount = 0;
+    for (final g in todayGroups) {
+      todayCount += g.matches.length;
+    }
+    if (mounted) {
+      setState(() {
+        _dayGroups[0] = todayGroups;
+        _dayMatchCounts[0] = todayCount;
+        _loading = false;
+      });
+    }
+
+    // Preload upcoming 4 days in background for date tabs count badges
+    for (int i = 1; i < _days.length; i++) {
+      final groups = await LiveMatchesService.fetchMatchesForDate(_days[i]);
+      int cnt = 0;
+      for (final g in groups) {
+        cnt += g.matches.length;
+      }
+      if (mounted) {
+        setState(() {
+          _dayGroups[i] = groups;
+          _dayMatchCounts[i] = cnt;
+        });
+      }
+    }
+  }
+
+  Widget _buildClubLogo(String url) {
+    if (url.isNotEmpty && url.startsWith("http")) {
+      return SizedBox(
+        width: 32,
+        height: 32,
+        child: CachedNetworkImage(
+          imageUrl: url,
+          fit: BoxFit.contain,
+          placeholder: (_, __) => const Icon(
+            FontAwesomeIcons.shieldHalved,
+            size: 18,
+            color: Color(0xFFD5B055),
+          ),
+          errorWidget: (_, __, ___) => const Icon(
+            FontAwesomeIcons.shieldHalved,
+            size: 18,
+            color: Color(0xFFD5B055),
+          ),
+        ),
+      );
+    }
+    return Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        color: const Color(0xFF1B252D),
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFD5B055), width: 1),
+      ),
+      child: const Center(
+        child: Icon(
+          FontAwesomeIcons.shieldHalved,
+          size: 14,
+          color: Color(0xFFFCE38A),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final activeGroups = _dayGroups[_selectedDayIndex] ?? [];
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        color: const Color(0xFF0A0D12),
+        child: SafeArea(
+          child: Column(
+            children: [
+              // 1) Top Header Bar: [→] on right + "كل المباريات"
+              Container(
+                height: 56,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                color: const Color(0xFF0A0D12),
+                child: Row(
+                  children: [
+                    GestureDetector(
+                      onTap: () => Navigator.of(context).pop(),
+                      child: const Padding(
+                        padding: EdgeInsets.all(6.0),
+                        child: Icon(
+                          FluentIcons.forward,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Text(
+                      "كل المباريات",
+                      style: styleTitle.copyWith(
+                        fontSize: 20,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // 2) Horizontal Date Tabs Bar (اليوم [14] | 02-12 [36] | 03-12 [24]...)
+              Container(
+                height: 48,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF0A0D12),
+                  border: Border(
+                    bottom: BorderSide(color: Color(0x33FFFFFF), width: 1),
+                  ),
+                ),
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  itemCount: _days.length,
+                  itemBuilder: (_, idx) {
+                    final isSelected = idx == _selectedDayIndex;
+                    final label =
+                        LiveMatchesService.formatTabDateLabel(_days[idx], idx);
+                    final count = _dayMatchCounts[idx];
+
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() => _selectedDayIndex = idx);
+                      },
+                      child: Container(
+                        margin: const EdgeInsets.only(left: 18),
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: isSelected
+                                  ? const Color(0xFFFCE38A)
+                                  : Colors.transparent,
+                              width: 3,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              label,
+                              style: styleTitle.copyWith(
+                                fontSize: 14,
+                                color: isSelected
+                                    ? Colors.white
+                                    : const Color(0xFF8A949E),
+                              ),
+                            ),
+                            if (count != null) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? const Color(0x40D5B055)
+                                      : const Color(0xFF1E2630),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  "$count",
+                                  style: styleBody.copyWith(
+                                    fontSize: 11.5,
+                                    color: isSelected
+                                        ? const Color(0xFFFCE38A)
+                                        : const Color(0xFFB0B8C0),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+
+              // 3) Collapsible League Cards List (Matches Screenshot 2 100%)
+              Expanded(
+                child: _loading && activeGroups.isEmpty
+                    ? const Center(child: CardDetailsLoading())
+                    : activeGroups.isEmpty
+                        ? Center(
+                            child: Text(
+                              "جاري تحميل جدول مباريات هذا اليوم...",
+                              style: styleBody.copyWith(
+                                color: const Color(0xFFFCE38A),
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
+                            padding: const EdgeInsets.all(14),
+                            itemCount: activeGroups.length,
+                            itemBuilder: (_, gIdx) {
+                              final group = activeGroups[gIdx];
+                              final isCollapsed =
+                                  _collapsedLeagues.contains(group.leagueId);
+
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 14),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF151C26),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: const Color(0x33D5B055),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Column(
+                                  children: [
+                                    // League Header Row
+                                    GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          if (isCollapsed) {
+                                            _collapsedLeagues
+                                                .remove(group.leagueId);
+                                          } else {
+                                            _collapsedLeagues
+                                                .add(group.leagueId);
+                                          }
+                                        });
+                                      },
+                                      behavior: HitTestBehavior.opaque,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 16, vertical: 14),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Container(
+                                                  width: 30,
+                                                  height: 30,
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        const Color(0x26D5B055),
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(
+                                                      color: const Color(
+                                                          0x80D5B055),
+                                                    ),
+                                                  ),
+                                                  child: const Center(
+                                                    child: Icon(
+                                                      FontAwesomeIcons.trophy,
+                                                      size: 13,
+                                                      color: Color(0xFFFCE38A),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Text(
+                                                  group.leagueName,
+                                                  style: styleTitle.copyWith(
+                                                    fontSize: 15.5,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            Icon(
+                                              isCollapsed
+                                                  ? FluentIcons.chevron_down
+                                                  : FluentIcons.chevron_up,
+                                              size: 14,
+                                              color: const Color(0xFF8A949E),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+
+                                    // Matches inside League
+                                    if (!isCollapsed)
+                                      for (int mIdx = 0;
+                                          mIdx < group.matches.length;
+                                          mIdx++)
+                                        GestureDetector(
+                                          onTap: () {
+                                            Navigator.of(context).pop();
+                                            router.pushNamed(screenLive);
+                                          },
+                                          behavior: HitTestBehavior.opaque,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 14, vertical: 14),
+                                            decoration: const BoxDecoration(
+                                              border: Border(
+                                                top: BorderSide(
+                                                  color: Color(0x1FFFFFFF),
+                                                  width: 1,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Column(
+                                              children: [
+                                                Directionality(
+                                                  textDirection:
+                                                      TextDirection.ltr,
+                                                  child: Row(
+                                                    children: [
+                                                      // Bell icon on far left
+                                                      const Icon(
+                                                        FluentIcons.ringer,
+                                                        size: 18,
+                                                        color:
+                                                            Color(0xFF7C8594),
+                                                      ),
+                                                      const SizedBox(width: 10),
+
+                                                      // Left Team Name + Crest
+                                                      Expanded(
+                                                        child: Row(
+                                                          mainAxisAlignment:
+                                                              MainAxisAlignment
+                                                                  .end,
+                                                          children: [
+                                                            Flexible(
+                                                              child: Text(
+                                                                group
+                                                                    .matches[
+                                                                        mIdx]
+                                                                    .awayName,
+                                                                maxLines: 1,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                                textAlign:
+                                                                    TextAlign
+                                                                        .right,
+                                                                style: styleTitle
+                                                                    .copyWith(
+                                                                  fontSize: 13.5,
+                                                                  color: Colors
+                                                                      .white,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                            const SizedBox(
+                                                                width: 9),
+                                                            _buildClubLogo(group
+                                                                .matches[mIdx]
+                                                                .awayLogo),
+                                                          ],
+                                                        ),
+                                                      ),
+
+                                                      // Center Time / Score
+                                                      Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                                horizontal: 12),
+                                                        child: Text(
+                                                          group.matches[mIdx]
+                                                              .timeOrScore,
+                                                          style: styleTitle
+                                                              .copyWith(
+                                                            fontSize: 13.5,
+                                                            color: const Color(
+                                                                0xFFFCE38A),
+                                                          ),
+                                                        ),
+                                                      ),
+
+                                                      // Right Team Crest + Name
+                                                      Expanded(
+                                                        child: Row(
+                                                          children: [
+                                                            _buildClubLogo(group
+                                                                .matches[mIdx]
+                                                                .homeLogo),
+                                                            const SizedBox(
+                                                                width: 9),
+                                                            Flexible(
+                                                              child: Text(
+                                                                group
+                                                                    .matches[
+                                                                        mIdx]
+                                                                    .homeName,
+                                                                maxLines: 1,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                                style: styleTitle
+                                                                    .copyWith(
+                                                                  fontSize: 13.5,
+                                                                  color: Colors
+                                                                      .white,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 10),
+                                                Row(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    Text(
+                                                      "مباشر على التلفاز",
+                                                      style: styleBody.copyWith(
+                                                        fontSize: 11.5,
+                                                        color: const Color(
+                                                            0xFF8A949E),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 5),
+                                                    const Icon(
+                                                      FluentIcons.back,
+                                                      size: 11,
+                                                      color: Color(0xFF8A949E),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
