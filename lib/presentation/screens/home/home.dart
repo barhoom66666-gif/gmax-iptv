@@ -184,6 +184,44 @@ class LiveMatchesService {
   }
 }
 
+Future<bool> toggleMatchReminder(LiveMatchItem match) async {
+  final service = NotificationService.instance;
+
+  if (service.hasReminder(match.id)) {
+    await service.cancelMatchReminder(match.id);
+    showSoftToast("تم إلغاء تذكير المباراة");
+    return true;
+  }
+
+  final kickoff = match.kickoff;
+  if (kickoff == null) {
+    showWarningToast("موعد المباراة غير متاح حاليًا");
+    return false;
+  }
+
+  final minutes = await service.reminderMinutes;
+  final when = kickoff.subtract(Duration(minutes: minutes));
+  if (!when.isAfter(DateTime.now())) {
+    showWarningToast("المباراة قريبة جدًا أو بدأت بالفعل");
+    return false;
+  }
+
+  final ok = await service.scheduleMatchReminder(
+    matchId: match.id,
+    title: "${match.homeName} × ${match.awayName}",
+    body: "${match.leagueName} — تبدأ الساعة ${match.timeOrScore}",
+    matchTime: kickoff,
+    minutesBefore: minutes,
+  );
+
+  if (ok) {
+    showSoftToast("سيتم تذكيرك قبل المباراة بـ $minutes دقيقة");
+  } else {
+    showWarningToast("يرجى السماح بالإشعارات من إعدادات الهاتف");
+  }
+  return ok;
+}
+
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -223,42 +261,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _toggleMatchReminder(LiveMatchItem match) async {
-    final service = NotificationService.instance;
-
-    if (service.hasReminder(match.id)) {
-      await service.cancelMatchReminder(match.id);
-      if (mounted) setState(() {});
-      showSoftToast("تم إلغاء تذكير المباراة");
-      return;
-    }
-
-    final kickoff = match.kickoff;
-    if (kickoff == null) {
-      showWarningToast("موعد المباراة غير متاح حاليًا");
-      return;
-    }
-
-    final minutes = await service.reminderMinutes;
-    final when = kickoff.subtract(Duration(minutes: minutes));
-    if (!when.isAfter(DateTime.now())) {
-      showWarningToast("المباراة قريبة جدًا أو بدأت بالفعل");
-      return;
-    }
-
-    final ok = await service.scheduleMatchReminder(
-      matchId: match.id,
-      title: "تذكير مباراة — ${match.leagueName}",
-      body: "${match.homeName} × ${match.awayName}\nتبدأ الساعة ${match.timeOrScore}",
-      matchTime: kickoff,
-      minutesBefore: minutes,
-    );
-
-    if (mounted) setState(() {});
-    if (ok) {
-      showSoftToast("سيتم تذكيرك قبل المباراة بـ $minutes دقيقة");
-    } else {
-      showWarningToast("يرجى السماح بالإشعارات من إعدادات الهاتف");
-    }
+    final changed = await toggleMatchReminder(match);
+    if (changed && mounted) setState(() {});
   }
 
   String _formatReminderDate(DateTime? when) {
@@ -386,6 +390,20 @@ class _HomePageState extends State<HomePage> {
                                               color: Colors.white,
                                             ),
                                           ),
+                                          if ((r["body"] ?? "")
+                                              .toString()
+                                              .isNotEmpty) ...[
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              r["body"].toString(),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: styleBody.copyWith(
+                                                fontSize: 10.5,
+                                                color: const Color(0xFFB0B8C0),
+                                              ),
+                                            ),
+                                          ],
                                           const SizedBox(height: 3),
                                           Text(
                                             "التذكير: ${_formatReminderDate(when)}",
@@ -1862,6 +1880,11 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
     }
   }
 
+  Future<void> _toggleReminder(LiveMatchItem match) async {
+    final changed = await toggleMatchReminder(match);
+    if (changed && mounted) setState(() {});
+  }
+
   Widget _buildClubLogo(String url) {
     if (url.isNotEmpty && url.startsWith("http")) {
       return SizedBox(
@@ -2140,11 +2163,47 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                                                       TextDirection.ltr,
                                                   child: Row(
                                                     children: [
-                                                      const Icon(
-                                                        FluentIcons.ringer,
-                                                        size: 18,
-                                                        color: Color(
-                                                            0xFF7C8594),
+                                                      GestureDetector(
+                                                        onTap: () =>
+                                                            _toggleReminder(
+                                                                group.matches[
+                                                                    mIdx]),
+                                                        behavior: HitTestBehavior
+                                                            .opaque,
+                                                        child: Container(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .all(4),
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: NotificationService
+                                                                    .instance
+                                                                    .hasReminder(group
+                                                                        .matches[
+                                                                            mIdx]
+                                                                        .id)
+                                                                ? const Color(
+                                                                    0x33D5B055)
+                                                                : Colors
+                                                                    .transparent,
+                                                            shape:
+                                                                BoxShape.circle,
+                                                          ),
+                                                          child: Icon(
+                                                            FluentIcons.ringer,
+                                                            size: 18,
+                                                            color: NotificationService
+                                                                    .instance
+                                                                    .hasReminder(group
+                                                                        .matches[
+                                                                            mIdx]
+                                                                        .id)
+                                                                ? const Color(
+                                                                    0xFFFCE38A)
+                                                                : const Color(
+                                                                    0xFF7C8594),
+                                                          ),
+                                                        ),
                                                       ),
                                                       const SizedBox(width: 10),
                                                       Expanded(

@@ -900,6 +900,58 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  Future<void> _runContentUpdate(String label, String type) async {
+    final bloc = context.read<DownloadBloc>();
+    if (bloc.state is DownloadLoading) return;
+
+    bool dialogOpen = true;
+    bool finished = false;
+    final navigator = Navigator.of(context, rootNavigator: true);
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _UpdateProgressDialog(title: label),
+    ).whenComplete(() => dialogOpen = false);
+
+    late final StreamSubscription<DownloadState> sub;
+    sub = bloc.stream.listen((state) {
+      if (state is! DownloadFinish && state is! DownloadError) return;
+      if (finished) return;
+      finished = true;
+      sub.cancel();
+
+      if (dialogOpen && navigator.canPop()) navigator.pop();
+      if (!mounted) return;
+
+      setState(() => _showUpdateActions = false);
+      if (state is DownloadError) {
+        showWarningToast("تعذر إكمال التحديث: ${state.message}");
+      } else {
+        showSoftToast("تم تحديث المحتوى بنجاح");
+        context.read<CategoriesCubit>().initialCategories();
+      }
+    });
+
+    IpTvApi.clearMemoryCaches();
+    if (type == kUpdateMovies) {
+      bloc.add(DownloadMoviesEvent(forceAll: false));
+    } else if (type == kUpdateSeries) {
+      bloc.add(DownloadSeriesEvent());
+    } else {
+      bloc.add(DownloadLivesEvent(forceAll: false));
+    }
+
+    // Safety net: never leave the progress dialog stuck forever.
+    Future.delayed(const Duration(minutes: 10)).then((_) {
+      if (finished || !mounted) return;
+      finished = true;
+      sub.cancel();
+      if (dialogOpen && navigator.canPop()) navigator.pop();
+      showWarningToast("انتهت مهلة التحديث، تحقق من الاتصال وحاول مجددًا");
+    });
+  }
+
   Widget _updateAction(String label, IconData icon, String type) {
     return BlocBuilder<DownloadBloc, DownloadState>(
       builder: (context, state) {
@@ -907,28 +959,7 @@ class _SettingsPageState extends State<SettingsPage> {
         final progress = state is DownloadLoading ? (state.progress ?? 0) : 0;
         final total = state is DownloadLoading ? (state.total ?? 0) : 0;
         return GestureDetector(
-          onTap: isLoading
-              ? null
-              : () async {
-                  await showDialogUpdateData(context, label, type)
-                      .then((result) {
-                    if (result == "true") {
-                      if (type == kUpdateMovies) {
-                        context
-                            .read<DownloadBloc>()
-                            .add(DownloadMoviesEvent(forceAll: false));
-                      } else if (type == kUpdateSeries) {
-                        context
-                            .read<DownloadBloc>()
-                            .add(DownloadSeriesEvent());
-                      } else {
-                        context
-                            .read<DownloadBloc>()
-                            .add(DownloadLivesEvent(forceAll: false));
-                      }
-                    }
-                  });
-                },
+          onTap: isLoading ? null : () => _runContentUpdate(label, type),
           child: Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding:
@@ -969,6 +1000,98 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Auto-closing progress dialog shown while content is being refreshed.
+class _UpdateProgressDialog extends StatelessWidget {
+  final String title;
+
+  const _UpdateProgressDialog({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Center(
+        child: Container(
+          width: 300,
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF12161D),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0x33D5B055), width: 1),
+          ),
+          child: BlocBuilder<DownloadBloc, DownloadState>(
+            builder: (context, state) {
+              final progress =
+                  state is DownloadLoading ? (state.progress ?? 0) : 0;
+              final total = state is DownloadLoading ? (state.total ?? 0) : 0;
+              final label =
+                  state is DownloadLoading ? state.label : "جارٍ التحديث...";
+
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(height: 4),
+                  LoadingAnimationWidget.staggeredDotsWave(
+                    size: 34,
+                    color: const Color(0xFFFCE38A),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: styleTitle.copyWith(
+                      fontSize: 15,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: styleBody.copyWith(
+                      fontSize: 12,
+                      color: const Color(0xFF8A949E),
+                    ),
+                  ),
+                  if (total > 0) ...[
+                    const SizedBox(height: 14),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: material.LinearProgressIndicator(
+                        value: progress / total,
+                        minHeight: 6,
+                        backgroundColor: const Color(0xFF1E2630),
+                        color: const Color(0xFFD5B055),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      "$progress / $total",
+                      style: styleBody.copyWith(
+                        fontSize: 11,
+                        color: const Color(0xFFFCE38A),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Text(
+                    "سيُغلق هذا الإطار تلقائيًا عند انتهاء التحديث",
+                    textAlign: TextAlign.center,
+                    style: styleBody.copyWith(
+                      fontSize: 10.5,
+                      color: const Color(0xFF6C7680),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
     );
   }
 }

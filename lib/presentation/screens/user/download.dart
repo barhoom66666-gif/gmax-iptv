@@ -31,6 +31,13 @@ class _DownloadPageState extends State<DownloadPage> {
               router.goNamed(screenHome);
             });
           }
+          if (state is DownloadError) {
+            context.read<SettingsCubit>().disableMenu(false);
+            showWarningToast(state.message);
+            Future.delayed(const Duration(seconds: 2)).then((value) {
+              router.goNamed(screenHome);
+            });
+          }
         },
         builder: (context, state) {
           final int total = state is DownloadLoading ? state.total ?? 0 : 0;

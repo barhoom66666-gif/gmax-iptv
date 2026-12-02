@@ -14,3 +14,9 @@ class DownloadLoading extends DownloadState {
 }
 
 class DownloadFinish extends DownloadState {}
+
+class DownloadError extends DownloadState {
+  final String message;
+
+  DownloadError(this.message);
+}
