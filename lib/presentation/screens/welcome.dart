@@ -80,8 +80,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
     final isHome = loc == "/$screenHome" || loc == screenHome;
     final isSettings = loc.contains(screenSettings);
     final isArchive = loc.contains(screenArchive);
+    final isFavorites = loc.contains(screenFavorites);
     if (loc.contains(screenHome)) {
       topIndex = 0;
+    } else if (isFavorites) {
+      topIndex = 1;
     } else if (loc.contains(screenMovies)) {
       topIndex = 1;
     } else if (loc.contains(screenSeries)) {
@@ -105,7 +108,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               Column(
                 children: [
                   // Inner pages get the search bar; Home / Settings / Archive have their own headers
-                  if (!isHome && !isSettings && !isArchive)
+                  if (!isHome && !isSettings && !isArchive && !isFavorites)
                     Container(
                       height: 54,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -174,7 +177,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                             icon: FluentIcons.single_bookmark_solid,
                             active: topIndex == 1,
                             onTap: () =>
-                                _navigateTab(1, screenMovies, disableMenu),
+                                _navigateTab(1, screenFavorites, disableMenu),
                           ),
 
                           // 3. Download / Refresh Playlists

@@ -889,48 +889,10 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1) Top Bar: [احصل على Pro] on right, [👤] & [🔔] on left
+                    // 1) Top Bar: [👤] & [🔔] on left
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        GestureDetector(
-                          onTap: () => router.pushNamed(screenSettings),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 8),
-                            decoration: BoxDecoration(
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFE5C158), Color(0xFF9A711C)],
-                              ),
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x44D5B055),
-                                  blurRadius: 10,
-                                  offset: Offset(0, 3),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  FluentIcons.favorite_star_fill,
-                                  size: 14,
-                                  color: Color(0xFF090C10),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  "احصل على Pro",
-                                  style: styleTitle.copyWith(
-                                    fontSize: 13.5,
-                                    color: const Color(0xFF090C10),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
                         Directionality(
                           textDirection: TextDirection.ltr,
                           child: Row(

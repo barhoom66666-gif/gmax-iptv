@@ -11,6 +11,7 @@ class _LivePageState extends State<LivePage> {
   static const String _kFavCategoryId = "__FAV_LIVE__";
   String? _selectedCategoryId;
   Future<List<ChannelLive>>? _channelsFuture;
+  bool _catsExpanded = false;
 
   void _selectCategory(String categoryId) {
     if (_selectedCategoryId == categoryId &&
@@ -199,44 +200,41 @@ class _LivePageState extends State<LivePage> {
                   );
                 }
 
+                final catLabels = <String>[
+                  "القنوات المفضلة (${favState.lives.length})",
+                  ...categories.map((c) => c.categoryName ?? ""),
+                ];
+                final catFavFlags = <bool>[
+                  true,
+                  ...List<bool>.filled(categories.length, false),
+                ];
+                final int dropdownIndex;
+                if (isFavSelected) {
+                  dropdownIndex = 0;
+                } else {
+                  final idx = categories.indexWhere(
+                      (c) => c.categoryId.toString() == _selectedCategoryId);
+                  dropdownIndex = idx < 0 ? 0 : idx + 1;
+                }
+
                 return Column(
                   children: [
-                    Container(
-                      height: 52,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF0D1217),
-                        border: Border(
-                          bottom:
-                              BorderSide(color: Color(0x40D5B055), width: 1),
-                        ),
-                      ),
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: categories.length + 1,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 7),
-                        itemBuilder: (_, idx) {
-                          if (idx == 0) {
-                            return _buildCatItem(
-                              label:
-                                  "القنوات المفضلة (${favState.lives.length})",
-                              isSelected: isFavSelected,
-                              isFav: true,
-                              isHorizontal: true,
-                              onTap: () => _selectCategory(_kFavCategoryId),
-                            );
-                          }
-                          final cat = categories[idx - 1];
-                          return _buildCatItem(
-                            label: cat.categoryName ?? "",
-                            isSelected: cat.categoryId.toString() ==
-                                _selectedCategoryId,
-                            isHorizontal: true,
-                            onTap: () =>
-                                _selectCategory(cat.categoryId.toString()),
-                          );
-                        },
-                      ),
+                    CategoryDropdownBar(
+                      labels: catLabels,
+                      favoriteFlags: catFavFlags,
+                      selectedIndex: dropdownIndex,
+                      expanded: _catsExpanded,
+                      onToggle: () =>
+                          setState(() => _catsExpanded = !_catsExpanded),
+                      onSelected: (i) {
+                        setState(() => _catsExpanded = false);
+                        if (i == 0) {
+                          _selectCategory(_kFavCategoryId);
+                        } else {
+                          final cat = categories[i - 1];
+                          _selectCategory(cat.categoryId.toString());
+                        }
+                      },
                     ),
                     gridArea,
                   ],

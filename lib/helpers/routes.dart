@@ -17,6 +17,7 @@ const String screenSerieSeasons = "series-seasons";
 const String screenLive = "live";
 const String screenLiveMore = "live-more";
 const String screenArchive = "archive";
+const String screenFavorites = "favorites";
 
 const String screenMoreMovies = "more-movie";
 const String screenMoreSeries = "more-series";
@@ -153,6 +154,12 @@ final router = GoRouter(
           name: screenArchive,
           parentNavigatorKey: _shellNavigatorKey,
           builder: (context, state) => const ArchivePage(),
+        ),
+        GoRoute(
+          path: "/$screenFavorites",
+          name: screenFavorites,
+          parentNavigatorKey: _shellNavigatorKey,
+          builder: (context, state) => const FavoritesPage(),
         ),
         GoRoute(
           path: '/$screenMovies',

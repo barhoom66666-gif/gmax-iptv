@@ -52,6 +52,10 @@ part 'home/home.dart';
 
 part 'home/screenshot.dart';
 
+part 'shared/category_dropdown.dart';
+
+part 'favorites/favorites.dart';
+
 part 'movie/movie.dart';
 
 part 'user/register.dart';
