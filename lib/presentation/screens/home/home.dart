@@ -11,6 +11,7 @@ class LiveMatchItem {
   final String awayLogo;
   final String timeOrScore;
   final bool isLive;
+  final DateTime? kickoff;
 
   const LiveMatchItem({
     required this.id,
@@ -21,6 +22,7 @@ class LiveMatchItem {
     required this.awayLogo,
     required this.timeOrScore,
     this.isLive = false,
+    this.kickoff,
   });
 }
 
@@ -136,6 +138,11 @@ class LiveMatchesService {
                 final hLogo = (home['logo'] ?? '').toString();
                 final aLogo = (away['logo'] ?? '').toString();
                 final status = (ev['status'] ?? '').toString().toLowerCase();
+                DateTime? kickoff;
+                final rawDate = (ev['date'] ?? '').toString();
+                if (rawDate.isNotEmpty) {
+                  kickoff = DateTime.tryParse(rawDate)?.toLocal();
+                }
 
                 matchList.add(
                   LiveMatchItem(
@@ -147,6 +154,7 @@ class LiveMatchesService {
                     awayLogo: aLogo,
                     timeOrScore: _formatKickoffOrScore(ev, home, away),
                     isLive: status == 'in',
+                    kickoff: kickoff,
                   ),
                 );
               }
@@ -212,6 +220,281 @@ class _HomePageState extends State<HomePage> {
         _loadingMatches = false;
       });
     }
+  }
+
+  Future<void> _toggleMatchReminder(LiveMatchItem match) async {
+    final service = NotificationService.instance;
+
+    if (service.hasReminder(match.id)) {
+      await service.cancelMatchReminder(match.id);
+      if (mounted) setState(() {});
+      showSoftToast("تم إلغاء تذكير المباراة");
+      return;
+    }
+
+    final kickoff = match.kickoff;
+    if (kickoff == null) {
+      showWarningToast("موعد المباراة غير متاح حاليًا");
+      return;
+    }
+
+    final minutes = await service.reminderMinutes;
+    final when = kickoff.subtract(Duration(minutes: minutes));
+    if (!when.isAfter(DateTime.now())) {
+      showWarningToast("المباراة قريبة جدًا أو بدأت بالفعل");
+      return;
+    }
+
+    final ok = await service.scheduleMatchReminder(
+      matchId: match.id,
+      title: "تذكير مباراة — ${match.leagueName}",
+      body: "${match.homeName} × ${match.awayName}\nتبدأ الساعة ${match.timeOrScore}",
+      matchTime: kickoff,
+      minutesBefore: minutes,
+    );
+
+    if (mounted) setState(() {});
+    if (ok) {
+      showSoftToast("سيتم تذكيرك قبل المباراة بـ $minutes دقيقة");
+    } else {
+      showWarningToast("يرجى السماح بالإشعارات من إعدادات الهاتف");
+    }
+  }
+
+  String _formatReminderDate(DateTime? when) {
+    if (when == null) return "";
+    final hh = when.hour.toString().padLeft(2, '0');
+    final mm = when.minute.toString().padLeft(2, '0');
+    return "${when.day}/${when.month} — $hh:$mm";
+  }
+
+  Future<void> _showRemindersDialog() async {
+    final service = NotificationService.instance;
+    await service.init();
+    final minutes = await service.reminderMinutes;
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final reminders = service.scheduledReminders;
+            return Directionality(
+              textDirection: TextDirection.rtl,
+              child: Center(
+                child: Container(
+                  width: 340,
+                  constraints: const BoxConstraints(maxHeight: 500),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF12161D),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: const Color(0x33D5B055),
+                      width: 1,
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            FluentIcons.ringer,
+                            size: 18,
+                            color: Color(0xFFFCE38A),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            "تذكيرات المباريات",
+                            style: styleTitle.copyWith(
+                              fontSize: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const Spacer(),
+                          GestureDetector(
+                            onTap: () => Navigator.of(dialogContext).pop(),
+                            child: const Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(
+                                FluentIcons.chrome_close,
+                                size: 14,
+                                color: Color(0xFF8A949E),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        "يصلك إشعار قبل $minutes دقيقة من كل مباراة تحددها.",
+                        style: styleBody.copyWith(
+                          fontSize: 11.5,
+                          color: const Color(0xFF8A949E),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (reminders.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          child: Text(
+                            "لا توجد تذكيرات محفوظة.\nاضغط على أيقونة الجرس في أي مباراة لإضافتها.",
+                            textAlign: TextAlign.center,
+                            style: styleBody.copyWith(
+                              fontSize: 12.5,
+                              color: const Color(0xB3FFFFFF),
+                            ),
+                          ),
+                        )
+                      else
+                        Flexible(
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: reminders.length,
+                            itemBuilder: (_, i) {
+                              final r = reminders[i];
+                              final when =
+                                  DateTime.tryParse(r["when"].toString());
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF181E27),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: const Color(0x1FFFFFFF),
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            r["title"].toString(),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: styleBody.copyWith(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            "التذكير: ${_formatReminderDate(when)}",
+                                            style: styleBody.copyWith(
+                                              fontSize: 10.5,
+                                              color: const Color(0xFFFCE38A),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    GestureDetector(
+                                      onTap: () async {
+                                        await service.cancelMatchReminder(
+                                            r["matchId"].toString());
+                                        setDialogState(() {});
+                                        if (mounted) setState(() {});
+                                      },
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(6),
+                                        child: Icon(
+                                          FluentIcons.delete,
+                                          size: 14,
+                                          color: Color(0xFFFF6B6B),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: GestureDetector(
+                              onTap: () async {
+                                final ok =
+                                    await service.showTestNotification();
+                                if (!ok) {
+                                  showWarningToast(
+                                      "يرجى السماح بالإشعارات أولًا");
+                                }
+                              },
+                              child: Container(
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF181E27),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: const Color(0x33D5B055),
+                                  ),
+                                ),
+                                child: Center(
+                                  child: Text(
+                                    "تجربة إشعار",
+                                    style: styleBody.copyWith(
+                                      fontSize: 12,
+                                      color: const Color(0xFFFCE38A),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (reminders.isNotEmpty) ...[
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () async {
+                                  await service.cancelAllReminders();
+                                  setDialogState(() {});
+                                  if (mounted) setState(() {});
+                                },
+                                child: Container(
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF2A1518),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0x66FF6B6B),
+                                    ),
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      "إلغاء الكل",
+                                      style: styleBody.copyWith(
+                                        fontSize: 12,
+                                        color: const Color(0xFFFF9A9A),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   void _ensureMoviesLoaded(List<CategoryModel> movieCats) {
@@ -485,10 +768,25 @@ class _HomePageState extends State<HomePage> {
                       ],
                     ),
                   ),
-                  const Icon(
-                    FluentIcons.ringer,
-                    size: 17,
-                    color: Color(0xB3FCE38A),
+                  GestureDetector(
+                    onTap: () => _toggleMatchReminder(match),
+                    behavior: HitTestBehavior.opaque,
+                    child: Container(
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        color: NotificationService.instance.hasReminder(match.id)
+                            ? const Color(0x33D5B055)
+                            : Colors.transparent,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        FluentIcons.ringer,
+                        size: 17,
+                        color: NotificationService.instance.hasReminder(match.id)
+                            ? const Color(0xFFFCE38A)
+                            : const Color(0x80FCE38A),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -915,10 +1213,7 @@ class _HomePageState extends State<HomePage> {
                                 ),
                               ),
                               GestureDetector(
-                                onTap: () {
-                                  setState(() => _loadingMatches = true);
-                                  _loadTodayLiveMatches();
-                                },
+                                onTap: _showRemindersDialog,
                                 child: const Padding(
                                   padding: EdgeInsets.all(8.0),
                                   child: Icon(

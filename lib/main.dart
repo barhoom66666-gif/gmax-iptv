@@ -41,6 +41,11 @@ void main() async {
   } catch (e) {
     debugPrint("MediaKit init error: $e");
   }
+  try {
+    await NotificationService.instance.init();
+  } catch (e) {
+    debugPrint("Notifications init error: $e");
+  }
   if (UniversalPlatform.isWindows || UniversalPlatform.isLinux) {
     sqfliteFfiInit();
   }

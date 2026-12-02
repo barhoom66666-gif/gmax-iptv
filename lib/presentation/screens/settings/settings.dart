@@ -20,12 +20,54 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _showUpdateActions = false;
   int _reminderMinutes = 10;
   int _storageLimitGb = 10;
+  bool _notificationsEnabled = false;
 
   static const _languages = ["العربية", "English"];
   static const _themes = ["Dark", "Light"];
   static const _formats = ["Auto", "شبكة", "قائمة"];
   static const _reminderOptions = [5, 10, 15, 30];
   static const _storageOptions = [5, 10, 20, 50];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadNotificationPrefs();
+  }
+
+  Future<void> _loadNotificationPrefs() async {
+    final service = NotificationService.instance;
+    try {
+      await service.init();
+      final minutes = await service.reminderMinutes;
+      final enabled = await service.enabled;
+      if (!mounted) return;
+      setState(() {
+        _reminderMinutes = minutes;
+        _notificationsEnabled = enabled;
+      });
+    } catch (e) {
+      debugPrint("Settings notifications load error: $e");
+    }
+  }
+
+  Future<void> _toggleNotifications(bool value) async {
+    final service = NotificationService.instance;
+    if (value) {
+      final granted = await service.requestPermission();
+      if (!granted) {
+        if (mounted) setState(() => _notificationsEnabled = false);
+        showWarningToast(
+            "لم يتم السماح بالإشعارات. فعّلها من إعدادات الهاتف ثم حاول مجددًا.");
+        return;
+      }
+      await service.setEnabled(true);
+      if (mounted) setState(() => _notificationsEnabled = true);
+      showSoftToast("تم تفعيل إشعارات التطبيق");
+    } else {
+      await service.setEnabled(false);
+      if (mounted) setState(() => _notificationsEnabled = false);
+    }
+  }
 
   void _close() {
     context.read<SearchCubit>().addSearch("", null, false);
@@ -676,6 +718,18 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     _settingCard(
                       icon: FluentIcons.ringer,
+                      iconColor: const Color(0xFFD5A03A),
+                      title: "إشعارات التطبيق",
+                      subtitle: _notificationsEnabled
+                          ? "مفعّلة — ستصل إشعارات المباريات"
+                          : "معطّلة — اضغط للتفعيل والسماح بالإشعارات",
+                      trailing: _toggle(
+                        _notificationsEnabled,
+                        _toggleNotifications,
+                      ),
+                    ),
+                    _settingCard(
+                      icon: FluentIcons.ringer,
                       iconColor: const Color(0xFFB0B8C0),
                       title: "تدكير المباراة",
                       subtitle: "الحالي: $_reminderMinutes دقيقة قبل",
@@ -686,9 +740,30 @@ class _SettingsPageState extends State<SettingsPage> {
                             _reminderOptions.map((e) => "$e دقيقة قبل").toList(),
                         selected:
                             _reminderOptions.indexOf(_reminderMinutes),
-                        onSelected: (i) => setState(
-                            () => _reminderMinutes = _reminderOptions[i]),
+                        onSelected: (i) {
+                          final minutes = _reminderOptions[i];
+                          setState(() => _reminderMinutes = minutes);
+                          NotificationService.instance
+                              .setReminderMinutes(minutes);
+                        },
                       ),
+                    ),
+                    _settingCard(
+                      icon: FluentIcons.ringer,
+                      iconColor: const Color(0xFFD5A03A),
+                      title: "تجربة الإشعارات",
+                      subtitle: "إرسال إشعار تجريبي للتأكد من عملها",
+                      trailing: _chevron(),
+                      onTap: () async {
+                        final ok = await NotificationService.instance
+                            .showTestNotification();
+                        if (ok) {
+                          showSoftToast("تم إرسال الإشعار التجريبي");
+                        } else {
+                          showWarningToast(
+                              "يرجى تفعيل إشعارات التطبيق والسماح بها أولًا");
+                        }
+                      },
                     ),
                     _settingCard(
                       icon: FluentIcons.database,
