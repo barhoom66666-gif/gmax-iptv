@@ -1215,11 +1215,7 @@ class _HomePageState extends State<HomePage> {
                             children: [
                               GestureDetector(
                                 onTap: () {
-                                  context
-                                      .read<SettingsCubit>()
-                                      .disableMenu(true);
-                                  context.read<AuthBloc>().add(AuthLogOut());
-                                  router.goNamed(screenRegister);
+                                  router.pushNamed(screenRegister);
                                 },
                                 child: const Padding(
                                   padding: EdgeInsets.all(8.0),

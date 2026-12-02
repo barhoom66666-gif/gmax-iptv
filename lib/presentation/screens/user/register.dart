@@ -37,6 +37,31 @@ class _RegisterPageState extends State<RegisterPage>
     _m3uKey.currentState?.clearFieldsForNewCode();
   }
 
+  Future<void> _goBack() async {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    // No route to pop (e.g. the app opened directly on the codes page):
+    // restore the most recently saved account so the user can reach home.
+    final users = await AuthLocale.getListUsers();
+    if (!mounted) return;
+    if (users.isEmpty) {
+      showWarningToast("لا يوجد حساب محفوظ. أضف كودًا للمتابعة.");
+      return;
+    }
+    final user = users.first;
+    context.read<AuthBloc>().add(AuthRegister(
+          user.userInfo?.username ?? "",
+          user.userInfo?.password ?? "",
+          user.domain,
+          user.accountName,
+          typeLogin: user.typeLogin,
+          addToPlayList: false,
+        ));
+  }
+
   Widget _buildFormSection(BuildContext context, material.ThemeData theme) {
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -200,35 +225,70 @@ class _RegisterPageState extends State<RegisterPage>
             decoration: kDecorBackground,
             width: size.width,
             height: size.height,
-            child: isWide
-                ? Row(
-                    children: [
-                      SizedBox(
-                        width: size.width * 0.38,
-                        child: const IntroImageAnimated(),
-                      ),
-                      Expanded(
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 620),
+            child: Stack(
+              children: [
+                isWide
+                    ? Row(
+                        children: [
+                          SizedBox(
+                            width: size.width * 0.38,
+                            child: const IntroImageAnimated(),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints:
+                                    const BoxConstraints(maxWidth: 620),
+                                child: _buildFormSection(context, theme),
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        children: [
+                          const SizedBox(
+                            height: 185,
+                            width: double.infinity,
+                            child: IntroImageAnimated(),
+                          ),
+                          Expanded(
                             child: _buildFormSection(context, theme),
+                          ),
+                        ],
+                      ),
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: GestureDetector(
+                        onTap: _goBack,
+                        behavior: HitTestBehavior.opaque,
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: const Color(0xCC12161D),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: const Color(0x66D5B055),
+                              width: 1,
+                            ),
+                          ),
+                          child: const Icon(
+                            FluentIcons.forward,
+                            size: 18,
+                            color: Color(0xFFFCE38A),
                           ),
                         ),
                       ),
-                    ],
-                  )
-                : Column(
-                    children: [
-                      const SizedBox(
-                        height: 185,
-                        width: double.infinity,
-                        child: IntroImageAnimated(),
-                      ),
-                      Expanded(
-                        child: _buildFormSection(context, theme),
-                      ),
-                    ],
+                    ),
                   ),
+                ),
+              ],
+            ),
           ),
         );
       },
