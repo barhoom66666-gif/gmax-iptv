@@ -40,7 +40,7 @@ class NotificationService {
       } catch (_) {}
     }
 
-    const android = AndroidInitializationSettings("@mipmap/ic_launcher");
+    const android = AndroidInitializationSettings("ic_notification");
     const darwin = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
@@ -200,6 +200,7 @@ class NotificationService {
         priority: Priority.high,
         playSound: true,
         enableVibration: true,
+        icon: "ic_notification",
         color: Color(0xFFD5B055),
       ),
       iOS: DarwinNotificationDetails(
@@ -289,6 +290,7 @@ class NotificationService {
         priority: Priority.high,
         playSound: true,
         enableVibration: true,
+        icon: "ic_notification",
         color: Color(0xFFD5B055),
       ),
       iOS: DarwinNotificationDetails(
