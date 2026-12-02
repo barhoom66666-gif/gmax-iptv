@@ -12,7 +12,8 @@ class WelcomeScreen extends StatefulWidget {
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-class _WelcomeScreenState extends State<WelcomeScreen> {
+class _WelcomeScreenState extends State<WelcomeScreen>
+    with WidgetsBindingObserver {
   final viewKey = GlobalKey(debugLabel: 'Navigation View Key');
   int topIndex = 0;
 
@@ -20,8 +21,24 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   void initState() {
     initialBlocs(context);
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     AppOpenAdManager appOpenAdManager = AppOpenAdManager()..loadAd();
     AppLifecycleReactor(appOpenAdManager: appOpenAdManager);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Keep the app full-screen after returning from the background or the
+      // keyboard, without the phone status/navigation bars.
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
   }
 
   void _navigateTab(int index, String routeName, bool disableMenu) {

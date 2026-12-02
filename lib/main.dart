@@ -88,7 +88,7 @@ void main() async {
           DeviceOrientation.landscapeRight,
           DeviceOrientation.landscapeLeft,
         ]);
-        SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+        SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
       }
     } catch (e) {
       debugPrint("MAIN1 Error: $e");

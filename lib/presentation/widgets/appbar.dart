@@ -5,7 +5,6 @@ class AppBarMain extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final contextController = FlyoutController();
     return BlocBuilder<SettingsCubit, SettingsState>(
       builder: (context, state) {
         final disableMenu = state.disableMenu;
@@ -20,67 +19,6 @@ class AppBarMain extends StatelessWidget {
             const Spacer(),
 
             const InputSearchBar(),
-
-            ///Show Offers
-            /*    IconButton(
-              icon: const Icon(FontAwesomeIcons.fire),
-              onPressed: () {},
-            ),
-
-            ///Notification
-            IconButton(
-              icon: const Icon(FontAwesomeIcons.bell),
-              onPressed: () {},
-            ),
-            const SizedBox(width: 5),*/
-
-            ///Account
-            FlyoutTarget(
-              controller: contextController,
-              child: IconButton(
-                icon: const Icon(FluentIcons.settings),
-                onPressed: () {
-                  contextController.showFlyout(
-                    barrierColor: Colors.black.withOpacity(0.1),
-                    builder: (context) {
-                      return FlyoutContent(
-                        child: SizedBox(
-                          width: 130.0,
-                          child: CommandBar(
-                            overflowBehavior: CommandBarOverflowBehavior.wrap,
-                            primaryItems: [
-                              CommandBarButton(
-                                icon: const Icon(FluentIcons.access_logo),
-                                label: const Text('Settings'),
-                                onPressed: () {
-                                  Navigator.pop(context);
-                                  context
-                                      .read<SearchCubit>()
-                                      .addSearch("", null, false);
-                                  router.pushNamed(screenSettings);
-                                },
-                              ),
-                              CommandBarButton(
-                                icon: const Icon(FluentIcons.sign_out),
-                                label: const Text('LogOut'),
-                                onPressed: () {
-                                  context
-                                      .read<SettingsCubit>()
-                                      .disableMenu(true);
-                                  context.read<AuthBloc>().add(AuthLogOut());
-                                  Navigator.pop(context);
-                                  router.goNamed(screenRegister);
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
           ],
         );
       },
