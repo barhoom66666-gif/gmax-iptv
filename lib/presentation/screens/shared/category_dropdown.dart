@@ -3,8 +3,9 @@ part of '../screens.dart';
 /// Vertical, collapsible category selector.
 ///
 /// Shows a single box with the currently selected category. When tapped, the
-/// full list of categories is revealed vertically (accordion style).
-class CategoryDropdownBar extends StatelessWidget {
+/// full list of categories is revealed vertically (accordion style) and
+/// automatically scrolled to the currently selected category.
+class CategoryDropdownBar extends StatefulWidget {
   final List<String> labels;
   final List<bool> favoriteFlags;
   final int selectedIndex;
@@ -23,15 +24,70 @@ class CategoryDropdownBar extends StatelessWidget {
   });
 
   @override
+  State<CategoryDropdownBar> createState() => _CategoryDropdownBarState();
+}
+
+class _CategoryDropdownBarState extends State<CategoryDropdownBar> {
+  static const double _itemHeight = 44;
+  static const double _listPadding = 6;
+  static const double _maxListHeight = 320;
+
+  final ScrollController _scrollController = ScrollController();
+
+  int get _safeIndex => (widget.selectedIndex >= 0 &&
+          widget.selectedIndex < widget.labels.length)
+      ? widget.selectedIndex
+      : 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.expanded) _scheduleScrollToSelected();
+  }
+
+  @override
+  void didUpdateWidget(covariant CategoryDropdownBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.expanded &&
+        (!oldWidget.expanded ||
+            oldWidget.selectedIndex != widget.selectedIndex)) {
+      _scheduleScrollToSelected();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scheduleScrollToSelected() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      if (widget.labels.isEmpty) return;
+
+      // Center the selected row inside the visible list area.
+      final viewport = _scrollController.position.viewportDimension;
+      final target = _listPadding +
+          (_safeIndex * _itemHeight) -
+          ((viewport - _itemHeight) / 2);
+      final offset = target
+          .clamp(0.0, _scrollController.position.maxScrollExtent)
+          .toDouble();
+
+      _scrollController.jumpTo(offset);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final safeIndex =
-        (selectedIndex >= 0 && selectedIndex < labels.length) ? selectedIndex : 0;
+    final safeIndex = _safeIndex;
 
     return Column(
       children: [
         // Collapsed box: only the selected category is visible
         GestureDetector(
-          onTap: onToggle,
+          onTap: widget.onToggle,
           behavior: HitTestBehavior.opaque,
           child: Container(
             height: 46,
@@ -41,7 +97,7 @@ class CategoryDropdownBar extends StatelessWidget {
               color: const Color(0xFF10141B),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
-                color: expanded
+                color: widget.expanded
                     ? const Color(0xFFD5B055)
                     : const Color(0x40D5B055),
                 width: 1.2,
@@ -49,7 +105,8 @@ class CategoryDropdownBar extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (favoriteFlags.isNotEmpty && favoriteFlags[safeIndex]) ...[
+                if (widget.favoriteFlags.isNotEmpty &&
+                    widget.favoriteFlags[safeIndex]) ...[
                   const Icon(
                     FontAwesomeIcons.solidHeart,
                     size: 13,
@@ -59,7 +116,7 @@ class CategoryDropdownBar extends StatelessWidget {
                 ],
                 Expanded(
                   child: Text(
-                    labels.isNotEmpty ? labels[safeIndex] : "",
+                    widget.labels.isNotEmpty ? widget.labels[safeIndex] : "",
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: styleTitle.copyWith(
@@ -69,7 +126,9 @@ class CategoryDropdownBar extends StatelessWidget {
                   ),
                 ),
                 Icon(
-                  expanded ? FluentIcons.chevron_up : FluentIcons.chevron_down,
+                  widget.expanded
+                      ? FluentIcons.chevron_up
+                      : FluentIcons.chevron_down,
                   size: 12,
                   color: const Color(0xFFD5B055),
                 ),
@@ -79,10 +138,10 @@ class CategoryDropdownBar extends StatelessWidget {
         ),
 
         // Expanded vertical list
-        if (expanded)
+        if (widget.expanded)
           Container(
             margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            constraints: const BoxConstraints(maxHeight: 320),
+            constraints: const BoxConstraints(maxHeight: _maxListHeight),
             decoration: BoxDecoration(
               color: const Color(0xFF0D1217),
               borderRadius: BorderRadius.circular(10),
@@ -92,17 +151,19 @@ class CategoryDropdownBar extends StatelessWidget {
               ),
             ),
             child: ListView.builder(
+              controller: _scrollController,
               shrinkWrap: true,
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              itemCount: labels.length,
+              padding: const EdgeInsets.symmetric(vertical: _listPadding),
+              itemCount: widget.labels.length,
               itemBuilder: (_, i) {
                 final isSelected = i == safeIndex;
-                final isFav = favoriteFlags.isNotEmpty && favoriteFlags[i];
+                final isFav =
+                    widget.favoriteFlags.isNotEmpty && widget.favoriteFlags[i];
                 return GestureDetector(
-                  onTap: () => onSelected(i),
+                  onTap: () => widget.onSelected(i),
                   behavior: HitTestBehavior.opaque,
                   child: Container(
-                    height: 44,
+                    height: _itemHeight,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     color: isSelected
                         ? const Color(0x26D5B055)
@@ -119,7 +180,7 @@ class CategoryDropdownBar extends StatelessWidget {
                         ],
                         Expanded(
                           child: Text(
-                            labels[i],
+                            widget.labels[i],
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: styleBody.copyWith(
