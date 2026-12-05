@@ -33,6 +33,20 @@ const screenYoutube = "youtube";
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
+/// Re-builds the wrapped page as soon as the language or appearance changes,
+/// so the current screen updates immediately instead of on the next visit.
+Widget localizedRoute(Widget Function() build) {
+  return ValueListenableBuilder<String>(
+    valueListenable: AppLanguage.code,
+    builder: (context, _, __) {
+      return ValueListenableBuilder<bool>(
+        valueListenable: AppAppearance.light,
+        builder: (context, __, ___) => build(),
+      );
+    },
+  );
+}
+
 final router = GoRouter(
   navigatorKey: _rootNavigatorKey,
   routes: [
@@ -40,7 +54,7 @@ final router = GoRouter(
       path: "/",
       name: screenSplash,
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => const SplashScreen(),
+      builder: (context, state) => localizedRoute(() => const SplashScreen()),
     ),
     ShellRoute(
       navigatorKey: _shellNavigatorKey,
@@ -53,15 +67,17 @@ final router = GoRouter(
                 right: false,
                 top: false,
                 bottom: false,
-                child: WelcomeScreen(
-                  shellContext: _shellNavigatorKey.currentContext,
-                  state: state,
-                  child: child,
+                child: localizedRoute(
+                  () => WelcomeScreen(
+                    shellContext: _shellNavigatorKey.currentContext,
+                    state: state,
+                    child: child,
+                  ),
                 ),
               );
             }
 
-            return const RegisterPage();
+            return localizedRoute(() => const RegisterPage());
           },
         );
       },
@@ -70,13 +86,13 @@ final router = GoRouter(
           path: '/$screenHome',
           name: screenHome,
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const HomePage(),
+          builder: (context, state) => localizedRoute(() => const HomePage()),
         ),
         GoRoute(
           path: "/$screenSeries",
           name: screenSeries,
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const SeriePage(),
+          builder: (context, state) => localizedRoute(() => const SeriePage()),
         ),
         GoRoute(
           path: "/$screenMoviesDetails",
@@ -86,8 +102,8 @@ final router = GoRouter(
             final model = state.extra as ChannelMovie;
             final channelName = state.uri.queryParameters['channel_name'] ?? "";
 
-            return MovieDetailsPage(
-                channelMovie: model, channelName: channelName);
+            return localizedRoute(() => MovieDetailsPage(
+                channelMovie: model, channelName: channelName));
           },
         ),
         GoRoute(
@@ -97,7 +113,7 @@ final router = GoRouter(
           builder: (context, state) {
             final id = state.uri.queryParameters['id'] ?? "";
             final name = state.uri.queryParameters['name'] ?? "";
-            return MoreMoviesPage(id: id, name: name);
+            return localizedRoute(() => MoreMoviesPage(id: id, name: name));
           },
         ),
         GoRoute(
@@ -107,7 +123,7 @@ final router = GoRouter(
           builder: (context, state) {
             final id = state.uri.queryParameters['id'] ?? "";
             final name = state.uri.queryParameters['name'] ?? "";
-            return MoreSeriesPage(id: id, name: name);
+            return localizedRoute(() => MoreSeriesPage(id: id, name: name));
           },
         ),
         GoRoute(
@@ -118,17 +134,17 @@ final router = GoRouter(
             final model = state.extra as ChannelSerie;
             final channelName = state.uri.queryParameters['channel_name'] ?? "";
 
-            return SerieDetailsPage(
+            return localizedRoute(() => SerieDetailsPage(
               catyName: channelName,
               channelSerie: model,
-            );
+            ));
           },
         ),
         GoRoute(
           path: "/$screenLive",
           name: screenLive,
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const LivePage(),
+          builder: (context, state) => localizedRoute(() => const LivePage()),
         ),
         GoRoute(
           path: "/$screenLiveMore",
@@ -137,42 +153,42 @@ final router = GoRouter(
           builder: (context, state) {
             final id = state.uri.queryParameters['id'] ?? "";
             final name = state.uri.queryParameters['name'] ?? "";
-            return MoreLivePage(
+            return localizedRoute(() => MoreLivePage(
               id: id,
               name: name,
-            );
+            ));
           },
         ),
         GoRoute(
           path: "/$screenSettings",
           name: screenSettings,
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const SettingsPage(),
+          builder: (context, state) => localizedRoute(() => const SettingsPage()),
         ),
         GoRoute(
           path: "/$screenArchive",
           name: screenArchive,
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const ArchivePage(),
+          builder: (context, state) => localizedRoute(() => const ArchivePage()),
         ),
         GoRoute(
           path: "/$screenFavorites",
           name: screenFavorites,
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const FavoritesPage(),
+          builder: (context, state) => localizedRoute(() => const FavoritesPage()),
         ),
         GoRoute(
           path: '/$screenMovies',
           name: screenMovies,
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) => const MoviePage(),
+          builder: (context, state) => localizedRoute(() => const MoviePage()),
         ),
         GoRoute(
           path: "/$screenYoutube",
           name: screenYoutube,
           parentNavigatorKey: _shellNavigatorKey,
-          builder: (context, state) =>
-              YoutubeTrailerPage(trailerId: state.extra as String),
+          builder: (context, state) => localizedRoute(
+              () => YoutubeTrailerPage(trailerId: state.extra as String)),
         ),
       ],
     ),
@@ -188,11 +204,11 @@ final router = GoRouter(
         final image = state.uri.queryParameters['image'] ?? "";
         final episodes = state.extra as List<Episode?>?;
 
-        return SeasonPage(
+        return localizedRoute(() => SeasonPage(
           season: season,
           episodes: episodes ?? const [],
           image: image,
-        );
+        ));
       },
     ),
 
@@ -200,14 +216,14 @@ final router = GoRouter(
       path: "/$screenRegister",
       name: screenRegister,
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => const RegisterPage(),
+      builder: (context, state) => localizedRoute(() => const RegisterPage()),
     ),
 
     GoRoute(
       path: "/$screenDownload",
       name: screenDownload,
       parentNavigatorKey: _rootNavigatorKey,
-      builder: (context, state) => const DownloadPage(),
+      builder: (context, state) => localizedRoute(() => const DownloadPage()),
     ),
 
     GoRoute(
@@ -215,7 +231,8 @@ final router = GoRouter(
       name: playerVideo,
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
-        return MoviePlayerPage(videoModel: state.extra as VideoModel);
+        return localizedRoute(
+            () => MoviePlayerPage(videoModel: state.extra as VideoModel));
       },
     ),
 
@@ -224,7 +241,8 @@ final router = GoRouter(
       name: livePlayer,
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) {
-        return LivePlayerPage(videoModel: state.extra as VideoModel);
+        return localizedRoute(
+            () => LivePlayerPage(videoModel: state.extra as VideoModel));
       },
     ),
   ],

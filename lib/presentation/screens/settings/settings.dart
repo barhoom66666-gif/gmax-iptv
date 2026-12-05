@@ -642,7 +642,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         onSelected: (i) {
                           setState(() => _languageIndex = i);
                           AppLanguage.setCode(i == 0 ? "ar" : "en");
-                          router.refresh();
                         },
                       ),
                     ),
@@ -659,7 +658,6 @@ class _SettingsPageState extends State<SettingsPage> {
                         onSelected: (i) {
                           setState(() => _themeIndex = i);
                           AppAppearance.setLight(i == 1);
-                          router.refresh();
                         },
                       ),
                     ),
