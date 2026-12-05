@@ -58,7 +58,7 @@ Future<void> showInAppReview() async {
 
 Future<void> shareApp() async {
   await Share.share(
-    'Alzaabi TV — النسخة الذهبية الخاصة',
+    tr('Alzaabi TV — النسخة الذهبية الخاصة'),
   );
 }
 

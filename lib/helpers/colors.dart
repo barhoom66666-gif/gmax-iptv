@@ -20,18 +20,25 @@ const Color kColorFontLight = Color(0xFFF2F4F6); //100
 
 const Color kColorOffer = Color(0xFFE5C158);
 
-BoxDecoration kDecorBackground = const BoxDecoration(
-  gradient: LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [
-      Color(0xFF090C10),
-      Color(0xFF18222B),
-      Color(0xFF231B0E),
-      Color(0xFF0B0F14),
-    ],
-  ),
-);
+BoxDecoration get kDecorBackground => BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: AppAppearance.light.value
+            ? const [
+                Color(0xFF232B36),
+                Color(0xFF2B3440),
+                Color(0xFF3A2E17),
+                Color(0xFF1C232C),
+              ]
+            : const [
+                Color(0xFF090C10),
+                Color(0xFF18222B),
+                Color(0xFF231B0E),
+                Color(0xFF0B0F14),
+              ],
+      ),
+    );
 
 BoxDecoration kDecorColors = const BoxDecoration(
   gradient: LinearGradient(

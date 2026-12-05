@@ -59,7 +59,7 @@ class LiveMatchesService {
   }
 
   static String formatTabDateLabel(DateTime dt, int index) {
-    if (index == 0) return "اليوم";
+    if (index == 0) return tr("اليوم");
     final d = dt.day.toString().padLeft(2, '0');
     final m = dt.month.toString().padLeft(2, '0');
     return "$d-$m";
@@ -189,35 +189,39 @@ Future<bool> toggleMatchReminder(LiveMatchItem match) async {
 
   if (service.hasReminder(match.id)) {
     await service.cancelMatchReminder(match.id);
-    showSoftToast("تم إلغاء تذكير المباراة");
+    showSoftToast(tr("تم إلغاء تذكير المباراة"));
     return true;
   }
 
   final kickoff = match.kickoff;
   if (kickoff == null) {
-    showWarningToast("موعد المباراة غير متاح حاليًا");
+    showWarningToast(tr("موعد المباراة غير متاح حاليًا"));
     return false;
   }
 
   final minutes = await service.reminderMinutes;
   final when = kickoff.subtract(Duration(minutes: minutes));
   if (!when.isAfter(DateTime.now())) {
-    showWarningToast("المباراة قريبة جدًا أو بدأت بالفعل");
+    showWarningToast(tr("المباراة قريبة جدًا أو بدأت بالفعل"));
     return false;
   }
 
   final ok = await service.scheduleMatchReminder(
     matchId: match.id,
     title: "${match.homeName} × ${match.awayName}",
-    body: "${match.leagueName} — تبدأ الساعة ${match.timeOrScore}",
+    body: AppLanguage.isArabic
+        ? "${match.leagueName} — تبدأ الساعة ${match.timeOrScore}"
+        : "${match.leagueName} — Kick-off ${match.timeOrScore}",
     matchTime: kickoff,
     minutesBefore: minutes,
   );
 
   if (ok) {
-    showSoftToast("سيتم تذكيرك قبل المباراة بـ $minutes دقيقة");
+    showSoftToast(AppLanguage.isArabic
+        ? "سيتم تذكيرك قبل المباراة بـ $minutes دقيقة"
+        : "You will be reminded $minutes minutes before the match");
   } else {
-    showWarningToast("يرجى السماح بالإشعارات من إعدادات الهاتف");
+    showWarningToast(tr("يرجى السماح بالإشعارات من إعدادات الهاتف"));
   }
   return ok;
 }
@@ -285,14 +289,14 @@ class _HomePageState extends State<HomePage> {
           builder: (context, setDialogState) {
             final reminders = service.scheduledReminders;
             return Directionality(
-              textDirection: TextDirection.rtl,
+              textDirection: AppLanguage.direction,
               child: Center(
                 child: Container(
                   width: 340,
                   constraints: const BoxConstraints(maxHeight: 500),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF12161D),
+                    color: AppPalette.dialog,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: const Color(0x33D5B055),
@@ -312,7 +316,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            "تذكيرات المباريات",
+                            tr("تذكيرات المباريات"),
                             style: styleTitle.copyWith(
                               fontSize: 16,
                               color: Colors.white,
@@ -334,10 +338,12 @@ class _HomePageState extends State<HomePage> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        "يصلك إشعار قبل $minutes دقيقة من كل مباراة تحددها.",
+                        AppLanguage.isArabic
+                            ? "يصلك إشعار قبل $minutes دقيقة من كل مباراة تحددها."
+                            : "You will be notified $minutes minutes before every match you select.",
                         style: styleBody.copyWith(
                           fontSize: 11.5,
-                          color: const Color(0xFF8A949E),
+                          color: AppPalette.subtext,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -345,7 +351,7 @@ class _HomePageState extends State<HomePage> {
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 18),
                           child: Text(
-                            "لا توجد تذكيرات محفوظة.\nاضغط على أيقونة الجرس في أي مباراة لإضافتها.",
+                            tr("لا توجد تذكيرات محفوظة.\nاضغط على أيقونة الجرس في أي مباراة لإضافتها."),
                             textAlign: TextAlign.center,
                             style: styleBody.copyWith(
                               fontSize: 12.5,
@@ -406,10 +412,12 @@ class _HomePageState extends State<HomePage> {
                                           ],
                                           const SizedBox(height: 3),
                                           Text(
-                                            "التذكير: ${_formatReminderDate(when)}",
+                                            AppLanguage.isArabic
+                                                ? "التذكير: ${_formatReminderDate(when)}"
+                                                : "Reminder: ${_formatReminderDate(when)}",
                                             style: styleBody.copyWith(
                                               fontSize: 10.5,
-                                              color: const Color(0xFFFCE38A),
+                                              color: AppPalette.goldText,
                                             ),
                                           ),
                                         ],
@@ -447,7 +455,7 @@ class _HomePageState extends State<HomePage> {
                                     await service.showTestNotification();
                                 if (!ok) {
                                   showWarningToast(
-                                      "يرجى السماح بالإشعارات أولًا");
+                                      tr("يرجى السماح بالإشعارات أولًا"));
                                 }
                               },
                               child: Container(
@@ -461,7 +469,7 @@ class _HomePageState extends State<HomePage> {
                                 ),
                                 child: Center(
                                   child: Text(
-                                    "تجربة إشعار",
+                                    tr("تجربة إشعار"),
                                     style: styleBody.copyWith(
                                       fontSize: 12,
                                       color: const Color(0xFFFCE38A),
@@ -491,7 +499,7 @@ class _HomePageState extends State<HomePage> {
                                   ),
                                   child: Center(
                                     child: Text(
-                                      "إلغاء الكل",
+                                      tr("إلغاء الكل"),
                                       style: styleBody.copyWith(
                                         fontSize: 12,
                                         color: const Color(0xFFFF9A9A),
@@ -680,7 +688,7 @@ class _HomePageState extends State<HomePage> {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              "الكل",
+              tr("الكل"),
               style: styleBody.copyWith(
                 fontSize: 12.5,
                 color: const Color(0xFF090C10),
@@ -881,7 +889,7 @@ class _HomePageState extends State<HomePage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    "مباشر على التلفاز",
+                    tr("مباشر على التلفاز"),
                     style: styleBody.copyWith(
                       fontSize: 11.5,
                       color: const Color(0xFFE5C158),
@@ -961,7 +969,7 @@ class _HomePageState extends State<HomePage> {
                         borderRadius: BorderRadius.circular(5),
                       ),
                       child: Text(
-                        "جديد",
+                        tr("جديد"),
                         style: styleBody.copyWith(
                           fontSize: 9.5,
                           color: Colors.white,
@@ -1050,7 +1058,7 @@ class _HomePageState extends State<HomePage> {
                   child: GestureDetector(
                     onTap: _openBestMoviesPage,
                     child: Text(
-                      "اضغط هنا لتصفح مكتبة الأفلام الكاملة ←",
+                      tr("اضغط هنا لتصفح مكتبة الأفلام الكاملة ←"),
                       style: styleBody.copyWith(color: const Color(0xFFFCE38A)),
                     ),
                   ),
@@ -1090,7 +1098,7 @@ class _HomePageState extends State<HomePage> {
             height: 96,
             alignment: Alignment.centerRight,
             child: Text(
-              "لا يوجد سجل مشاهدة بعد",
+              tr("لا يوجد سجل مشاهدة بعد"),
               style: styleBody.copyWith(color: const Color(0xFF8A949E)),
             ),
           );
@@ -1116,7 +1124,7 @@ class _HomePageState extends State<HomePage> {
                         height: 66,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(0xFF141A22),
+                          color: AppPalette.cardDark,
                           border: Border.all(
                             color: const Color(0x66D5B055),
                             width: 1.4,
@@ -1182,18 +1190,18 @@ class _HomePageState extends State<HomePage> {
         final cardWidth = (getSize(context).width - 28 - 20) / 3;
 
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLanguage.direction,
           child: Container(
             width: double.infinity,
             height: double.infinity,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Color(0xFF080B0F),
-                  Color(0xFF0E141B),
-                  Color(0xFF0A0D12),
+                  AppPalette.background,
+                  AppPalette.backgroundEnd,
+                  AppPalette.backgroundEnd,
                 ],
               ),
             ),
@@ -1249,7 +1257,7 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         Expanded(
                           child: _buildTopCategoryCard(
-                            title: "بث مباشر",
+                            title: tr("بث مباشر"),
                             icon: FluentIcons.t_v_monitor,
                             countText: liveCount,
                             gradientColors: const [
@@ -1265,7 +1273,7 @@ class _HomePageState extends State<HomePage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildTopCategoryCard(
-                            title: "أفلام",
+                            title: tr("أفلام"),
                             icon: FluentIcons.my_movies_t_v,
                             countText: movieCount,
                             gradientColors: const [
@@ -1281,7 +1289,7 @@ class _HomePageState extends State<HomePage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: _buildTopCategoryCard(
-                            title: "مسلسلات",
+                            title: tr("مسلسلات"),
                             icon: FluentIcons.video,
                             countText: serieCount,
                             gradientColors: const [
@@ -1333,7 +1341,7 @@ class _HomePageState extends State<HomePage> {
                               ),
                               const SizedBox(width: 10),
                               Text(
-                                "مباريات اليوم",
+                                tr("مباريات اليوم"),
                                 style: styleTitle.copyWith(
                                   fontSize: 14,
                                   color: const Color(0xFF090C10),
@@ -1362,7 +1370,7 @@ class _HomePageState extends State<HomePage> {
                                   child: GestureDetector(
                                     onTap: _openAllMatchesPage,
                                     child: Text(
-                                      "اضغط هنا لعرض جدول المباريات الكامل ←",
+                                      tr("اضغط هنا لعرض جدول المباريات الكامل ←"),
                                       style: styleBody.copyWith(
                                         color: const Color(0xFFFCE38A),
                                       ),
@@ -1383,7 +1391,7 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 22),
 
                     // 5) أفضل الأفلام
-                    _buildSectionHeader("أفضل الأفلام", _openBestMoviesPage),
+                    _buildSectionHeader(tr("أفضل الأفلام"), _openBestMoviesPage),
                     const SizedBox(height: 12),
                     _buildPosterRow(
                       _topMoviesFuture,
@@ -1392,7 +1400,7 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 22),
 
                     // 6) أضيف حديثاً
-                    _buildSectionHeader("أضيف حديثاً", _openBestMoviesPage),
+                    _buildSectionHeader(tr("أضيف حديثاً"), _openBestMoviesPage),
                     const SizedBox(height: 12),
                     _buildPosterRow(
                       _recentMoviesFuture,
@@ -1403,7 +1411,7 @@ class _HomePageState extends State<HomePage> {
 
                     // 7) السجل
                     _buildSectionHeader(
-                      "السجل",
+                      tr("السجل"),
                       () => router.pushNamed(screenArchive),
                     ),
                     const SizedBox(height: 10),
@@ -1461,13 +1469,13 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLanguage.direction,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF080B0F), Color(0xFF0A0D12)],
+            colors: [AppPalette.background, AppPalette.backgroundEnd],
           ),
         ),
         child: SafeArea(
@@ -1492,7 +1500,7 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
                     ),
                     const Spacer(),
                     Text(
-                      "أفضل الأفلام",
+                      tr("أفضل الأفلام"),
                       style: styleTitle.copyWith(
                         fontSize: 20,
                         color: Colors.white,
@@ -1528,7 +1536,7 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
                         if (movies.isEmpty) {
                           return Center(
                             child: Text(
-                              "لا توجد أفلام متاحة حالياً",
+                              tr("لا توجد أفلام متاحة حالياً"),
                               style: styleBody.copyWith(
                                 color: const Color(0xFF8A949E),
                               ),
@@ -1567,7 +1575,7 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.circular(8),
                                       child: Container(
-                                        color: const Color(0xFF141A22),
+                                        color: AppPalette.cardDark,
                                         child: CachedNetworkImage(
                                           imageUrl: m.streamIcon ?? "",
                                           fit: BoxFit.cover,
@@ -1683,7 +1691,7 @@ class _ArchivePageState extends State<ArchivePage> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLanguage.direction,
       child: Container(
         color: const Color(0xFF07090D),
         child: SafeArea(
@@ -1708,7 +1716,7 @@ class _ArchivePageState extends State<ArchivePage> {
                     ),
                     const Spacer(),
                     Text(
-                      "أرشيف التلفاز",
+                      tr("أرشيف التلفاز"),
                       style: styleTitle.copyWith(
                         fontSize: 20,
                         color: Colors.white,
@@ -1749,7 +1757,7 @@ class _ArchivePageState extends State<ArchivePage> {
                       ),
                       const SizedBox(height: 24),
                       Text(
-                        "لا توجد أرشيف فئات",
+                        tr("لا توجد أرشيف فئات"),
                         style: styleTitle.copyWith(
                           fontSize: 17,
                           color: Colors.white,
@@ -1757,7 +1765,7 @@ class _ArchivePageState extends State<ArchivePage> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        "تحديث القنوات أو فحص القائمة",
+                        tr("تحديث القنوات أو فحص القائمة"),
                         style: styleBody.copyWith(
                           fontSize: 12.5,
                           color: const Color(0xFF8A949E),
@@ -1781,7 +1789,7 @@ class _ArchivePageState extends State<ArchivePage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                "تحديث البيانات",
+                                tr("تحديث البيانات"),
                                 style: styleBody.copyWith(
                                   fontSize: 13.5,
                                   color: Colors.white,
@@ -1925,16 +1933,16 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
     final activeGroups = _dayGroups[_selectedDayIndex] ?? [];
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLanguage.direction,
       child: Container(
-        color: const Color(0xFF0A0D12),
+        color: AppPalette.background,
         child: SafeArea(
           child: Column(
             children: [
               Container(
                 height: 56,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                color: const Color(0xFF0A0D12),
+                color: AppPalette.background,
                 child: Row(
                   children: [
                     GestureDetector(
@@ -1950,7 +1958,7 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                     ),
                     const SizedBox(width: 14),
                     Text(
-                      "كل المباريات",
+                      tr("كل المباريات"),
                       style: styleTitle.copyWith(
                         fontSize: 20,
                         color: Colors.white,
@@ -1961,9 +1969,9 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
               ),
               Container(
                 height: 48,
-                decoration: const BoxDecoration(
-                  color: Color(0xFF0A0D12),
-                  border: Border(
+                decoration: BoxDecoration(
+                  color: AppPalette.background,
+                  border: const Border(
                     bottom: BorderSide(color: Color(0x33FFFFFF), width: 1),
                   ),
                 ),
@@ -2042,7 +2050,7 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                     : activeGroups.isEmpty
                         ? Center(
                             child: Text(
-                              "جاري تحميل جدول مباريات هذا اليوم...",
+                              tr("جاري تحميل جدول مباريات هذا اليوم..."),
                               style: styleBody.copyWith(
                                 color: const Color(0xFFFCE38A),
                               ),
@@ -2291,7 +2299,7 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
                                                       MainAxisAlignment.center,
                                                   children: [
                                                     Text(
-                                                      "مباشر على التلفاز",
+                                                      tr("مباشر على التلفاز"),
                                                       style: styleBody.copyWith(
                                                         fontSize: 11.5,
                                                         color: const Color(

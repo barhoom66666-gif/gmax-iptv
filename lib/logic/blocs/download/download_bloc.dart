@@ -30,7 +30,7 @@ class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
     on<DownloadLivesEvent>(
       (event, emit) async {
         try {
-          emit(DownloadLoading(label: "جارٍ تحميل باقات البث المباشر..."));
+          emit(DownloadLoading(label: tr("جارٍ تحميل باقات البث المباشر...")));
 
           final localeCategories =
               await api.getCategories("get_live_categories");
@@ -48,7 +48,7 @@ class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
             }
           } else {
             emit(DownloadLoading(
-                label: "تم تحميل باقات البث المباشر",
+                label: tr("تم تحميل باقات البث المباشر"),
                 total: localeCategories.length,
                 progress: localeCategories.length));
           }
@@ -60,7 +60,7 @@ class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
           }
         } catch (e) {
           debugPrint("DownloadLivesEvent error: $e");
-          emit(DownloadError("فشل تحديث البث المباشر"));
+          emit(DownloadError(tr("فشل تحديث البث المباشر")));
         }
       },
     );
@@ -69,7 +69,7 @@ class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
     on<DownloadMoviesEvent>(
       (event, emit) async {
         try {
-          emit(DownloadLoading(label: "جارٍ تحميل باقات الأفلام..."));
+          emit(DownloadLoading(label: tr("جارٍ تحميل باقات الأفلام...")));
 
           final localeCategories =
               await api.getCategories("get_vod_categories");
@@ -89,7 +89,7 @@ class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
             }
           } else {
             emit(DownloadLoading(
-                label: "تم تحميل باقات الأفلام",
+                label: tr("تم تحميل باقات الأفلام"),
                 total: localeCategories.length,
                 progress: localeCategories.length));
           }
@@ -101,7 +101,7 @@ class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
           }
         } catch (e) {
           debugPrint("DownloadMoviesEvent error: $e");
-          emit(DownloadError("فشل تحديث الأفلام"));
+          emit(DownloadError(tr("فشل تحديث الأفلام")));
         }
       },
     );
@@ -110,7 +110,7 @@ class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
     on<DownloadSeriesEvent>(
       (event, emit) async {
         try {
-          emit(DownloadLoading(label: "جارٍ تحميل باقات المسلسلات..."));
+          emit(DownloadLoading(label: tr("جارٍ تحميل باقات المسلسلات...")));
 
           final localeCategories =
               await api.getCategories("get_series_categories");
@@ -128,7 +128,7 @@ class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
             }
           } else {
             emit(DownloadLoading(
-                label: "تم تحميل باقات المسلسلات",
+                label: tr("تم تحميل باقات المسلسلات"),
                 total: localeCategories.length,
                 progress: localeCategories.length));
           }
@@ -136,7 +136,7 @@ class DownloadBloc extends Bloc<DownloadEvent, DownloadState> {
           emit(DownloadFinish());
         } catch (e) {
           debugPrint("DownloadSeriesEvent error: $e");
-          emit(DownloadError("فشل تحديث المسلسلات"));
+          emit(DownloadError(tr("فشل تحديث المسلسلات")));
         }
       },
     );

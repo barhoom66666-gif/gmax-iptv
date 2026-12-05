@@ -94,7 +94,7 @@ class _CategoryDropdownBarState extends State<CategoryDropdownBar> {
             margin: const EdgeInsets.fromLTRB(12, 10, 12, 6),
             padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
-              color: const Color(0xFF10141B),
+              color: AppPalette.card,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: widget.expanded
@@ -121,7 +121,7 @@ class _CategoryDropdownBarState extends State<CategoryDropdownBar> {
                     overflow: TextOverflow.ellipsis,
                     style: styleTitle.copyWith(
                       fontSize: 13,
-                      color: const Color(0xFFFCE38A),
+                      color: AppPalette.goldText,
                     ),
                   ),
                 ),
@@ -143,7 +143,7 @@ class _CategoryDropdownBarState extends State<CategoryDropdownBar> {
             margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             constraints: const BoxConstraints(maxHeight: _maxListHeight),
             decoration: BoxDecoration(
-              color: const Color(0xFF0D1217),
+              color: AppPalette.cardDark,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: const Color(0x33D5B055),
@@ -187,8 +187,8 @@ class _CategoryDropdownBarState extends State<CategoryDropdownBar> {
                               fontSize: 12.5,
                               fontWeight: FontWeight.bold,
                               color: isSelected
-                                  ? const Color(0xFFFCE38A)
-                                  : Colors.white,
+                                  ? AppPalette.goldText
+                                  : AppPalette.text,
                             ),
                           ),
                         ),

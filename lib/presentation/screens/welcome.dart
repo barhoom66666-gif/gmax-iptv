@@ -84,7 +84,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
           child: Icon(
             icon,
             size: 22,
-            color: active ? const Color(0xFF090C10) : const Color(0xFF8A949E),
+            color: active ? const Color(0xFF090C10) : AppPalette.subtext,
           ),
         ),
       ),
@@ -119,7 +119,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
         final bool disableMenu = state.disableMenu;
 
         return Container(
-          color: kBackgroundScaffold,
+          color: AppPalette.background,
           child: Stack(
             children: [
               Column(
@@ -129,9 +129,9 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     Container(
                       height: 54,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: const BoxDecoration(
-                        color: Color(0xF20A0D12),
-                        border: Border(
+                      decoration: BoxDecoration(
+                        color: AppPalette.card,
+                        border: const Border(
                           bottom:
                               BorderSide(color: Color(0x40D5B055), width: 1),
                         ),
@@ -162,22 +162,25 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                     height: 64,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: const Color(0xF2121820),
+                      color: AppPalette.isLight
+                          ? const Color(0xFAFFFFFF)
+                          : const Color(0xF2121820),
                       borderRadius: BorderRadius.circular(24),
                       border: Border.all(
                         color: const Color(0x4DD5B055),
                         width: 1.2,
                       ),
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(
-                          color: Color(0xB3000000),
+                          color: Colors.black
+                              .withOpacity(AppPalette.isLight ? 0.12 : 0.7),
                           blurRadius: 24,
-                          offset: Offset(0, 8),
+                          offset: const Offset(0, 8),
                         ),
                       ],
                     ),
                     child: Directionality(
-                      textDirection: TextDirection.rtl,
+                      textDirection: AppLanguage.direction,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [

@@ -121,7 +121,7 @@ class _LivePageState extends State<LivePage> {
         if (categories.isEmpty) {
           return Center(
             child: Text(
-              "لا توجد باقات بث مباشر — اضغط تحديث من الإعدادات",
+              tr("لا توجد باقات بث مباشر — اضغط تحديث من الإعدادات"),
               style: styleTitle.copyWith(fontSize: 14),
             ),
           );
@@ -164,9 +164,9 @@ class _LivePageState extends State<LivePage> {
                     children: [
                       Container(
                         width: 240,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF0D1217),
-                          border: Border(
+                        decoration: BoxDecoration(
+                          color: AppPalette.cardDark,
+                          border: const Border(
                             right:
                                 BorderSide(color: Color(0x40D5B055), width: 1),
                           ),
@@ -178,7 +178,7 @@ class _LivePageState extends State<LivePage> {
                             if (idx == 0) {
                               return _buildCatItem(
                                 label:
-                                    "القنوات المفضلة (${favState.lives.length})",
+                                    "${tr("القنوات المفضلة")} (${favState.lives.length})",
                                 isSelected: isFavSelected,
                                 isFav: true,
                                 onTap: () => _selectCategory(_kFavCategoryId),
@@ -201,7 +201,7 @@ class _LivePageState extends State<LivePage> {
                 }
 
                 final catLabels = <String>[
-                  "القنوات المفضلة (${favState.lives.length})",
+                  "${tr("القنوات المفضلة")} (${favState.lives.length})",
                   ...categories.map((c) => c.categoryName ?? ""),
                 ];
                 final catFavFlags = <bool>[
@@ -261,8 +261,8 @@ class _LivePageState extends State<LivePage> {
           padding: const EdgeInsets.all(20),
           child: Text(
             isFavTab
-                ? "لا توجد قنوات في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي قناة لإضافتها هنا"
-                : "لا توجد قنوات في هذه الباقة",
+                ? tr("لا توجد قنوات في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي قناة لإضافتها هنا")
+                : tr("لا توجد قنوات في هذه الباقة"),
             style:
                 styleBody.copyWith(fontSize: 13, color: const Color(0xFFFCE38A)),
             textAlign: TextAlign.center,

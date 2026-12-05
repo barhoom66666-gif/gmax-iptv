@@ -8,9 +8,9 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  // Local UI preferences (kept in memory for the session)
-  int _languageIndex = 0;
-  int _themeIndex = 0;
+  // Local UI preferences (language & theme are persisted app-wide)
+  int _languageIndex = AppLanguage.isArabic ? 0 : 1;
+  int _themeIndex = AppAppearance.light.value ? 1 : 0;
   int _formatIndex = 0;
   int _homeLayoutIndex = 0;
   int _orientationIndex = 0;
@@ -23,10 +23,11 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _notificationsEnabled = false;
 
   static const _languages = ["العربية", "English"];
-  static const _themes = ["Dark", "Light"];
-  static const _formats = ["Auto", "شبكة", "قائمة"];
   static const _reminderOptions = [5, 10, 15, 30];
   static const _storageOptions = [5, 10, 20, 50];
+
+  List<String> get _themes => [tr("داكن"), tr("فاتح")];
+  List<String> get _formats => ["Auto", tr("شبكة"), tr("قائمة")];
 
   @override
   void initState() {
@@ -57,12 +58,12 @@ class _SettingsPageState extends State<SettingsPage> {
       if (!granted) {
         if (mounted) setState(() => _notificationsEnabled = false);
         showWarningToast(
-            "لم يتم السماح بالإشعارات. فعّلها من إعدادات الهاتف ثم حاول مجددًا.");
+            tr("لم يتم السماح بالإشعارات. فعّلها من إعدادات الهاتف ثم حاول مجددًا."));
         return;
       }
       await service.setEnabled(true);
       if (mounted) setState(() => _notificationsEnabled = true);
-      showSoftToast("تم تفعيل إشعارات التطبيق");
+      showSoftToast(tr("تم تفعيل إشعارات التطبيق"));
     } else {
       await service.setEnabled(false);
       if (mounted) setState(() => _notificationsEnabled = false);
@@ -87,12 +88,12 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (dialogContext) {
         return Center(
           child: Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: AppLanguage.direction,
             child: Container(
               width: 300,
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: const Color(0xFF12161D),
+                color: AppPalette.dialog,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: const Color(0x33D5B055),
@@ -107,15 +108,15 @@ class _SettingsPageState extends State<SettingsPage> {
                     title,
                     style: styleTitle.copyWith(
                       fontSize: 16,
-                      color: Colors.white,
+                      color: AppPalette.text,
                     ),
                   ),
                   const SizedBox(height: 14),
                   for (int i = 0; i < options.length; i++)
                     GestureDetector(
                       onTap: () {
-                        onSelected(i);
                         Navigator.of(dialogContext).pop();
+                        onSelected(i);
                       },
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 8),
@@ -124,12 +125,12 @@ class _SettingsPageState extends State<SettingsPage> {
                         decoration: BoxDecoration(
                           color: i == selected
                               ? const Color(0x33D5B055)
-                              : const Color(0xFF181E27),
+                              : AppPalette.cardDark,
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: i == selected
                                 ? const Color(0xFFD5B055)
-                                : const Color(0x1FFFFFFF),
+                                : AppPalette.border,
                             width: 1,
                           ),
                         ),
@@ -140,8 +141,8 @@ class _SettingsPageState extends State<SettingsPage> {
                               style: styleBody.copyWith(
                                 fontSize: 13.5,
                                 color: i == selected
-                                    ? const Color(0xFFFCE38A)
-                                    : Colors.white,
+                                    ? AppPalette.goldText
+                                    : AppPalette.text,
                               ),
                             ),
                             const Spacer(),
@@ -159,10 +160,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     onTap: () => Navigator.of(dialogContext).pop(),
                     child: Center(
                       child: Text(
-                        "إلغاء",
+                        tr("إلغاء"),
                         style: styleBody.copyWith(
                           fontSize: 13,
-                          color: const Color(0xFF8A949E),
+                          color: AppPalette.subtext,
                         ),
                       ),
                     ),
@@ -182,12 +183,12 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (dialogContext) {
         return Center(
           child: Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: AppLanguage.direction,
             child: Container(
               width: 340,
               height: 440,
               decoration: BoxDecoration(
-                color: const Color(0xFF12161D),
+                color: AppPalette.dialog,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: const Color(0x33D5B055),
@@ -202,10 +203,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: Row(
                       children: [
                         Text(
-                          "إدارة القوائم",
+                          tr("إدارة القوائم"),
                           style: styleTitle.copyWith(
                             fontSize: 16,
-                            color: Colors.white,
+                            color: AppPalette.text,
                           ),
                         ),
                         const Spacer(),
@@ -236,12 +237,12 @@ class _SettingsPageState extends State<SettingsPage> {
       builder: (dialogContext) {
         return Center(
           child: Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: AppLanguage.direction,
             child: Container(
               width: 310,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFF12161D),
+                color: AppPalette.dialog,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: const Color(0x33D5B055),
@@ -265,24 +266,26 @@ class _SettingsPageState extends State<SettingsPage> {
                     "Alzaabi TV",
                     style: styleTitle.copyWith(
                       fontSize: 18,
-                      color: const Color(0xFFFCE38A),
+                      color: AppPalette.goldText,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    "النسخة الذهبية الخاصة — $kAppVersion",
+                    AppLanguage.isArabic
+                        ? "النسخة الذهبية الخاصة — $kAppVersion"
+                        : "Special Gold Edition — $kAppVersion",
                     style: styleBody.copyWith(
                       fontSize: 12,
-                      color: const Color(0xFFB0B8C0),
+                      color: AppPalette.subtext,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    "تطبيق بث مباشر وأفلام ومسلسلات، مع جدول مباريات محدث تلقائياً.",
+                    tr("تطبيق بث مباشر وأفلام ومسلسلات، مع جدول مباريات محدث تلقائياً."),
                     textAlign: TextAlign.center,
                     style: styleBody.copyWith(
                       fontSize: 12.5,
-                      color: const Color(0xFF8A949E),
+                      color: AppPalette.subtext,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -298,7 +301,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        "حسناً",
+                        tr("حسناً"),
                         style: styleBody.copyWith(
                           fontSize: 13,
                           color: const Color(0xFF090C10),
@@ -351,9 +354,9 @@ class _SettingsPageState extends State<SettingsPage> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF10141B),
+        color: AppPalette.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x1FFFFFFF), width: 1),
+        border: Border.all(color: AppPalette.border, width: 1),
       ),
       child: Row(
         children: [
@@ -367,7 +370,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   title,
                   style: styleTitle.copyWith(
                     fontSize: 14.5,
-                    color: Colors.white,
+                    color: AppPalette.text,
                   ),
                 ),
                 if (subtitle != null) ...[
@@ -376,7 +379,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     subtitle,
                     style: styleBody.copyWith(
                       fontSize: 11.5,
-                      color: const Color(0xFF8A949E),
+                      color: AppPalette.subtext,
                     ),
                   ),
                 ],
@@ -472,7 +475,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         size: 14,
                         color: selected == i
                             ? const Color(0xFF090C10)
-                            : const Color(0xFFB0B8C0),
+                            : AppPalette.subtext,
                       ),
                       const SizedBox(width: 7),
                       Text(
@@ -482,7 +485,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           fontWeight: FontWeight.bold,
                           color: selected == i
                               ? const Color(0xFF090C10)
-                              : const Color(0xFFB0B8C0),
+                              : AppPalette.subtext,
                         ),
                       ),
                       if (selected == i) ...[
@@ -517,9 +520,9 @@ class _SettingsPageState extends State<SettingsPage> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF10141B),
+        color: AppPalette.card,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0x1FFFFFFF), width: 1),
+        border: Border.all(color: AppPalette.border, width: 1),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -536,7 +539,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       title,
                       style: styleTitle.copyWith(
                         fontSize: 14.5,
-                        color: Colors.white,
+                        color: AppPalette.text,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -544,7 +547,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle,
                       style: styleBody.copyWith(
                         fontSize: 11.5,
-                        color: const Color(0xFF8A949E),
+                        color: AppPalette.subtext,
                       ),
                     ),
                   ],
@@ -567,13 +570,13 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLanguage.direction,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF080B0F), Color(0xFF0A0D12)],
+            colors: [AppPalette.background, AppPalette.backgroundEnd],
           ),
         ),
         child: SafeArea(
@@ -586,12 +589,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 alignment: Alignment.centerRight,
                 child: GestureDetector(
                   onTap: _close,
-                  child: const Padding(
-                    padding: EdgeInsets.all(6.0),
+                  child: Padding(
+                    padding: const EdgeInsets.all(6.0),
                     child: Icon(
                       FluentIcons.forward,
                       size: 20,
-                      color: Colors.white,
+                      color: AppPalette.text,
                     ),
                   ),
                 ),
@@ -603,12 +606,14 @@ class _SettingsPageState extends State<SettingsPage> {
                     BlocBuilder<AuthBloc, AuthState>(
                       builder: (context, authState) {
                         final subtitle = authState is AuthSuccess
-                            ? "متصل: ${authState.user.accountName}"
-                            : "سجل الدخول لحسابك";
+                            ? (AppLanguage.isArabic
+                                ? "متصل: ${authState.user.accountName}"
+                                : "Connected: ${authState.user.accountName}")
+                            : tr("سجل الدخول لحسابك");
                         return _settingCard(
                           icon: FluentIcons.signin,
                           iconColor: const Color(0xFFD5B055),
-                          title: "دخول",
+                          title: tr("دخول"),
                           subtitle: subtitle,
                           trailing: _chevron(),
                           onTap: () => router.pushNamed(screenRegister),
@@ -618,42 +623,51 @@ class _SettingsPageState extends State<SettingsPage> {
                     _settingCard(
                       icon: FluentIcons.list,
                       iconColor: const Color(0xFF4CA3DD),
-                      title: "إدارة القوائم",
-                      subtitle: "إضافة، تعديل أو حذف القوائم",
+                      title: tr("إدارة القوائم"),
+                      subtitle: tr("إضافة، تعديل أو حذف القوائم"),
                       trailing: _chevron(),
                       onTap: _showPlaylistsDialog,
                     ),
                     _settingCard(
                       icon: FluentIcons.globe,
-                      iconColor: const Color(0xFFB0B8C0),
-                      title: "اللغة",
-                      subtitle: "Current: ${_languages[_languageIndex]}",
+                      iconColor: AppPalette.subtext,
+                      title: tr("اللغة"),
+                      subtitle:
+                          "${tr("الحالي")}: ${_languages[_languageIndex]}",
                       trailing: _chevron(),
                       onTap: () => _showPickerDialog(
-                        title: "اللغة",
+                        title: tr("اللغة"),
                         options: _languages,
                         selected: _languageIndex,
-                        onSelected: (i) => setState(() => _languageIndex = i),
+                        onSelected: (i) {
+                          setState(() => _languageIndex = i);
+                          AppLanguage.setCode(i == 0 ? "ar" : "en");
+                          router.refresh();
+                        },
                       ),
                     ),
                     _settingCard(
                       icon: FluentIcons.color,
-                      iconColor: const Color(0xFFB0B8C0),
-                      title: "مظهر التطبيق",
-                      subtitle: "Current: ${_themes[_themeIndex]}",
+                      iconColor: AppPalette.subtext,
+                      title: tr("مظهر التطبيق"),
+                      subtitle: "${tr("الحالي")}: ${_themes[_themeIndex]}",
                       trailing: _chevron(),
                       onTap: () => _showPickerDialog(
-                        title: "مظهر التطبيق",
+                        title: tr("مظهر التطبيق"),
                         options: _themes,
                         selected: _themeIndex,
-                        onSelected: (i) => setState(() => _themeIndex = i),
+                        onSelected: (i) {
+                          setState(() => _themeIndex = i);
+                          AppAppearance.setLight(i == 1);
+                          router.refresh();
+                        },
                       ),
                     ),
                     _settingCard(
                       icon: FluentIcons.picture,
-                      iconColor: const Color(0xFFB0B8C0),
-                      title: "مشغل عائم",
-                      subtitle: "تفعيل/تعطيل المشغل العائم",
+                      iconColor: AppPalette.subtext,
+                      title: tr("مشغل عائم"),
+                      subtitle: tr("تفعيل/تعطيل المشغل العائم"),
                       trailing: _toggle(
                         _floatingPlayer,
                         (v) => setState(() => _floatingPlayer = v),
@@ -661,12 +675,13 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     _settingCard(
                       icon: FluentIcons.video,
-                      iconColor: const Color(0xFFB0B8C0),
-                      title: "التنسيق المفضل",
-                      subtitle: "Current: ${_formats[_formatIndex]}",
+                      iconColor: AppPalette.subtext,
+                      title: tr("التنسيق المفضل"),
+                      subtitle:
+                          "${tr("الحالي")}: ${_formats[_formatIndex]}",
                       trailing: _chevron(),
                       onTap: () => _showPickerDialog(
-                        title: "التنسيق المفضل",
+                        title: tr("التنسيق المفضل"),
                         options: _formats,
                         selected: _formatIndex,
                         onSelected: (i) => setState(() => _formatIndex = i),
@@ -675,9 +690,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     _segmentedCard(
                       icon: FluentIcons.tiles,
                       iconColor: const Color(0xFF9B7BE0),
-                      title: "تحطيط الرئيسية",
-                      subtitle: "اختر بين الشبكة الحديثة أو التحطيط الكلاسيكي.",
-                      labels: const ["حديث", "كلاسيكي"],
+                      title: tr("تخطيط الرئيسية"),
+                      subtitle: tr("اختر بين الشبكة الحديثة أو التخطيط الكلاسيكي."),
+                      labels: [tr("حديث"), tr("كلاسيكي")],
                       icons: const [FluentIcons.view_all, FluentIcons.tiles],
                       selected: _homeLayoutIndex,
                       onChanged: (i) => setState(() => _homeLayoutIndex = i),
@@ -685,9 +700,9 @@ class _SettingsPageState extends State<SettingsPage> {
                     _segmentedCard(
                       icon: FluentIcons.rotate,
                       iconColor: const Color(0xFF9B7BE0),
-                      title: "اتجاه التطبيق",
-                      subtitle: "اختر اتجاه الشاشة",
-                      labels: const ["عمودي", "أفقي"],
+                      title: tr("اتجاه التطبيق"),
+                      subtitle: tr("اختر اتجاه الشاشة"),
+                      labels: [tr("عمودي"), tr("أفقي")],
                       icons: const [FluentIcons.tiles, FluentIcons.view_all],
                       selected: _orientationIndex,
                       onChanged: (i) {
@@ -707,7 +722,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     _settingCard(
                       icon: FluentIcons.settings_sync,
-                      iconColor: const Color(0xFFB0B8C0),
+                      iconColor: AppPalette.subtext,
                       title: "Hardware Acceleration",
                       subtitle:
                           "Uses the device's hardware for smoother playback. Disable if you experience crashes.",
@@ -719,10 +734,10 @@ class _SettingsPageState extends State<SettingsPage> {
                     _settingCard(
                       icon: FluentIcons.ringer,
                       iconColor: const Color(0xFFD5A03A),
-                      title: "إشعارات التطبيق",
+                      title: tr("إشعارات التطبيق"),
                       subtitle: _notificationsEnabled
-                          ? "مفعّلة — ستصل إشعارات المباريات"
-                          : "معطّلة — اضغط للتفعيل والسماح بالإشعارات",
+                          ? tr("مفعّلة — ستصل إشعارات المباريات")
+                          : tr("معطّلة — اضغط للتفعيل والسماح بالإشعارات"),
                       trailing: _toggle(
                         _notificationsEnabled,
                         _toggleNotifications,
@@ -730,14 +745,19 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     _settingCard(
                       icon: FluentIcons.ringer,
-                      iconColor: const Color(0xFFB0B8C0),
-                      title: "تدكير المباراة",
-                      subtitle: "الحالي: $_reminderMinutes دقيقة قبل",
+                      iconColor: AppPalette.subtext,
+                      title: tr("تذكير المباراة"),
+                      subtitle: AppLanguage.isArabic
+                          ? "الحالي: $_reminderMinutes دقيقة قبل"
+                          : "Current: $_reminderMinutes minutes before",
                       trailing: _chevron(),
                       onTap: () => _showPickerDialog(
-                        title: "تدكير المباراة",
-                        options:
-                            _reminderOptions.map((e) => "$e دقيقة قبل").toList(),
+                        title: tr("تذكير المباراة"),
+                        options: _reminderOptions
+                            .map((e) => AppLanguage.isArabic
+                                ? "$e دقيقة قبل"
+                                : "$e minutes before")
+                            .toList(),
                         selected:
                             _reminderOptions.indexOf(_reminderMinutes),
                         onSelected: (i) {
@@ -751,17 +771,17 @@ class _SettingsPageState extends State<SettingsPage> {
                     _settingCard(
                       icon: FluentIcons.ringer,
                       iconColor: const Color(0xFFD5A03A),
-                      title: "تجربة الإشعارات",
-                      subtitle: "إرسال إشعار تجريبي للتأكد من عملها",
+                      title: tr("تجربة الإشعارات"),
+                      subtitle: tr("إرسال إشعار تجريبي للتأكد من عملها"),
                       trailing: _chevron(),
                       onTap: () async {
                         final ok = await NotificationService.instance
                             .showTestNotification();
                         if (ok) {
-                          showSoftToast("تم إرسال الإشعار التجريبي");
+                          showSoftToast(tr("تم إرسال الإشعار التجريبي"));
                         } else {
                           showWarningToast(
-                              "يرجى تفعيل إشعارات التطبيق والسماح بها أولًا");
+                              tr("يرجى تفعيل إشعارات التطبيق والسماح بها أولًا"));
                         }
                       },
                     ),
@@ -784,8 +804,8 @@ class _SettingsPageState extends State<SettingsPage> {
                     _settingCard(
                       icon: FluentIcons.shield,
                       iconColor: const Color(0xFFE23B3B),
-                      title: "قفل فئات الكبار",
-                      subtitle: "قفل فئات الكبار برمز PIN منفصل",
+                      title: tr("قفل فئات الكبار"),
+                      subtitle: tr("قفل فئات الكبار برمز PIN منفصل"),
                       trailing: _toggle(
                         _adultLock,
                         (v) => setState(() => _adultLock = v),
@@ -796,7 +816,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10141B),
+                        color: AppPalette.card,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: const Color(0x2F4CA3DD),
@@ -806,10 +826,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       child: Row(
                         children: [
                           Text(
-                            "يستخدم قفل الكبار رمز PIN منفصل.",
+                            tr("يستخدم قفل الكبار رمز PIN منفصل."),
                             style: styleBody.copyWith(
                               fontSize: 12,
-                              color: const Color(0xFFB0B8C0),
+                              color: AppPalette.subtext,
                             ),
                           ),
                           const Spacer(),
@@ -823,7 +843,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                     _settingCard(
                       icon: FluentIcons.sync,
-                      iconColor: const Color(0xFFB0B8C0),
+                      iconColor: AppPalette.subtext,
                       title: "Update Content",
                       subtitle: "Update Live TV, Movies & Series",
                       trailing: Icon(
@@ -841,27 +861,27 @@ class _SettingsPageState extends State<SettingsPage> {
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0D1117),
+                          color: AppPalette.cardDark,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: const Color(0x1FFFFFFF),
+                            color: AppPalette.border,
                             width: 1,
                           ),
                         ),
                         child: Column(
                           children: [
                             _updateAction(
-                              "تحديث البث المباشر",
+                              tr("تحديث البث المباشر"),
                               FluentIcons.t_v_monitor,
                               kUpdateLive,
                             ),
                             _updateAction(
-                              "تحديث الأفلام",
+                              tr("تحديث الأفلام"),
                               FluentIcons.my_movies_t_v,
                               kUpdateMovies,
                             ),
                             _updateAction(
-                              "تحديث المسلسلات",
+                              tr("تحديث المسلسلات"),
                               FluentIcons.video,
                               kUpdateSeries,
                             ),
@@ -871,21 +891,23 @@ class _SettingsPageState extends State<SettingsPage> {
                     _settingCard(
                       icon: FluentIcons.city_next,
                       iconColor: const Color(0xFFD5A03A),
-                      title: "من نحن",
-                      subtitle: "معلومات الشركة",
+                      title: tr("من نحن"),
+                      subtitle: tr("معلومات الشركة"),
                       trailing: _chevron(),
                       onTap: _showAboutDialog,
                     ),
                     _settingCard(
                       icon: FluentIcons.settings_sync,
                       iconColor: const Color(0xFFD5B055),
-                      title: "إصدار التطبيق",
-                      subtitle: "Alzaabi TV — النسخة الذهبية الخاصة",
+                      title: tr("إصدار التطبيق"),
+                      subtitle: AppLanguage.isArabic
+                          ? tr("Alzaabi TV — النسخة الذهبية الخاصة")
+                          : "Alzaabi TV — Special Gold Edition",
                       trailing: Text(
                         kAppVersion,
                         style: styleBody.copyWith(
                           fontSize: 12,
-                          color: const Color(0xFF8A949E),
+                          color: AppPalette.subtext,
                         ),
                       ),
                     ),
@@ -926,9 +948,11 @@ class _SettingsPageState extends State<SettingsPage> {
 
       setState(() => _showUpdateActions = false);
       if (state is DownloadError) {
-        showWarningToast("تعذر إكمال التحديث: ${state.message}");
+        showWarningToast(AppLanguage.isArabic
+            ? "تعذر إكمال التحديث: ${state.message}"
+            : "Could not complete the update: ${state.message}");
       } else {
-        showSoftToast("تم تحديث المحتوى بنجاح");
+        showSoftToast(tr("تم تحديث المحتوى بنجاح"));
         context.read<CategoriesCubit>().initialCategories();
       }
     });
@@ -948,7 +972,7 @@ class _SettingsPageState extends State<SettingsPage> {
       finished = true;
       sub.cancel();
       if (dialogOpen && navigator.canPop()) navigator.pop();
-      showWarningToast("انتهت مهلة التحديث، تحقق من الاتصال وحاول مجددًا");
+      showWarningToast(tr("انتهت مهلة التحديث، تحقق من الاتصال وحاول مجددًا"));
     });
   }
 
@@ -965,9 +989,9 @@ class _SettingsPageState extends State<SettingsPage> {
             padding:
                 const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: const Color(0xFF161C25),
+              color: AppPalette.card,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0x1FFFFFFF), width: 1),
+              border: Border.all(color: AppPalette.border, width: 1),
             ),
             child: Row(
               children: [
@@ -977,7 +1001,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   label,
                   style: styleBody.copyWith(
                     fontSize: 13,
-                    color: Colors.white,
+                    color: AppPalette.text,
                   ),
                 ),
                 const Spacer(),
@@ -986,7 +1010,7 @@ class _SettingsPageState extends State<SettingsPage> {
                     "($progress/$total)",
                     style: styleBody.copyWith(
                       fontSize: 11.5,
-                      color: const Color(0xFFFCE38A),
+                      color: AppPalette.goldText,
                     ),
                   )
                 else
@@ -1013,13 +1037,13 @@ class _UpdateProgressDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLanguage.direction,
       child: Center(
         child: Container(
           width: 300,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: const Color(0xFF12161D),
+            color: AppPalette.dialog,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: const Color(0x33D5B055), width: 1),
           ),
@@ -1029,7 +1053,7 @@ class _UpdateProgressDialog extends StatelessWidget {
                   state is DownloadLoading ? (state.progress ?? 0) : 0;
               final total = state is DownloadLoading ? (state.total ?? 0) : 0;
               final label =
-                  state is DownloadLoading ? state.label : "جارٍ التحديث...";
+                  state is DownloadLoading ? state.label : tr("جارٍ التحديث...");
 
               return Column(
                 mainAxisSize: MainAxisSize.min,
@@ -1037,7 +1061,7 @@ class _UpdateProgressDialog extends StatelessWidget {
                   const SizedBox(height: 4),
                   LoadingAnimationWidget.staggeredDotsWave(
                     size: 34,
-                    color: const Color(0xFFFCE38A),
+                    color: AppPalette.goldText,
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -1045,7 +1069,7 @@ class _UpdateProgressDialog extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: styleTitle.copyWith(
                       fontSize: 15,
-                      color: Colors.white,
+                      color: AppPalette.text,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -1054,7 +1078,7 @@ class _UpdateProgressDialog extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: styleBody.copyWith(
                       fontSize: 12,
-                      color: const Color(0xFF8A949E),
+                      color: AppPalette.subtext,
                     ),
                   ),
                   if (total > 0) ...[
@@ -1073,13 +1097,13 @@ class _UpdateProgressDialog extends StatelessWidget {
                       "$progress / $total",
                       style: styleBody.copyWith(
                         fontSize: 11,
-                        color: const Color(0xFFFCE38A),
+                        color: AppPalette.goldText,
                       ),
                     ),
                   ],
                   const SizedBox(height: 12),
                   Text(
-                    "سيُغلق هذا الإطار تلقائيًا عند انتهاء التحديث",
+                    tr("سيُغلق هذا الإطار تلقائيًا عند انتهاء التحديث"),
                     textAlign: TextAlign.center,
                     style: styleBody.copyWith(
                       fontSize: 10.5,

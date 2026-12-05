@@ -309,7 +309,7 @@ class NotificationService {
       await _plugin.show(
         799999,
         "Alzaabi TV",
-        "الإشعارات تعمل بنجاح ✅ سيصلك تذكير قبل كل مباراة تحددها.",
+        tr("الإشعارات تعمل بنجاح ✅ سيصلك تذكير قبل كل مباراة تحددها."),
         details,
       );
       return true;

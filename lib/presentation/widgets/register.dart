@@ -89,7 +89,7 @@ class _IntroImageAnimatedState extends State<IntroImageAnimated> {
             ),
             const SizedBox(height: 3),
             Text(
-              "بث مباشر • أفلام • مسلسلات بجودة عالية",
+              tr("بث مباشر • أفلام • مسلسلات بجودة عالية"),
               style: styleBody.copyWith(
                 fontSize: 11.5,
                 color: Colors.white.withOpacity(0.88),
@@ -127,12 +127,12 @@ class CardM3UState extends State<CardM3U> {
     return Column(
       children: [
         CardInputLoginTile(
-          label: 'الاسم (اختياري)',
+          label: tr('الاسم (اختياري)'),
           controller: _name,
         ),
         const SizedBox(height: 10),
         CardInputLoginTile(
-          label: 'رابط M3U',
+          label: tr('رابط M3U'),
           controller: _m3u,
         ),
         const SizedBox(height: 16),
@@ -143,7 +143,7 @@ class CardM3UState extends State<CardM3U> {
             try {
               var txt = _m3u.text.trim().replaceAll(RegExp(r'\s+'), '');
               if (txt.isEmpty) {
-                showSoftToast("أدخل رابط M3U أولاً");
+                showSoftToast(tr("أدخل رابط M3U أولاً"));
                 return;
               }
 
@@ -169,7 +169,7 @@ class CardM3UState extends State<CardM3U> {
                       typeLogin: "XTREME",
                     ));
               } else {
-                showSoftToast("الرابط غير صحيح، تأكد من نسخ الرابط كاملاً");
+                showSoftToast(tr("الرابط غير صحيح، تأكد من نسخ الرابط كاملاً"));
               }
             } catch (e) {
               debugPrint("Error: wrong m3u");
@@ -206,7 +206,7 @@ class CardLoginCancel extends StatelessWidget {
                 onPressed: onClear,
                 child: Center(
                   child: Text(
-                    "تفريغ + جديد",
+                    tr("تفريغ + جديد"),
                     style: styleBody.copyWith(
                       color: Colors.white,
                       fontSize: 11.5,
@@ -227,7 +227,7 @@ class CardLoginCancel extends StatelessWidget {
               child: Center(
                 child: !progress
                     ? Text(
-                        "حفظ وتشغيل",
+                        tr("حفظ وتشغيل"),
                         style: styleBody.copyWith(
                           color: Colors.black,
                           fontWeight: FontWeight.bold,
@@ -276,7 +276,7 @@ class CardXTREAMState extends State<CardXTREAM> {
       final data = await Clipboard.getData('text/plain');
       final text = (data?.text ?? '').trim();
       if (text.isEmpty) {
-        showSoftToast("الحافظة فارغة — انسخ رسالة الكود أولاً");
+        showSoftToast(tr("الحافظة فارغة — انسخ رسالة الكود أولاً"));
         return;
       }
 
@@ -318,12 +318,16 @@ class CardXTREAMState extends State<CardXTREAM> {
       }
 
       if (_name.text.trim().isEmpty && _username.text.isNotEmpty) {
-        _name.text = "كود (${_username.text})";
+        _name.text = AppLanguage.isArabic
+            ? "كود (${_username.text})"
+            : "Code (${_username.text})";
       }
       setState(() {});
-      showSoftToast("تم لصق وتعبئة بيانات الكود تلقائياً ✓");
+      showSoftToast(tr("تم لصق وتعبئة بيانات الكود تلقائياً ✓"));
     } catch (e) {
-      showSoftToast("تعذر اللصق التلقائي: $e");
+      showSoftToast(AppLanguage.isArabic
+          ? "تعذر اللصق التلقائي: $e"
+          : "Auto-paste failed: $e");
     }
   }
 
@@ -341,7 +345,7 @@ class CardXTREAMState extends State<CardXTREAM> {
                 const Icon(FluentIcons.paste, size: 13, color: Color(0xFFFCE38A)),
                 const SizedBox(width: 6),
                 Text(
-                  "📋 لصق ذكي لكود الواتساب بالكامل",
+                  tr("📋 لصق ذكي لكود الواتساب بالكامل"),
                   style: styleBody.copyWith(
                     fontSize: 11,
                     color: const Color(0xFFFCE38A),
@@ -353,22 +357,22 @@ class CardXTREAMState extends State<CardXTREAM> {
         ),
         const SizedBox(height: 8),
         CardInputLoginTile(
-          label: 'اسم الكود (اختياري)',
+          label: tr('اسم الكود (اختياري)'),
           controller: _name,
         ),
         const SizedBox(height: 8),
         CardInputLoginTile(
-          label: 'السيرفر URL',
+          label: tr('السيرفر URL'),
           controller: _domain,
         ),
         const SizedBox(height: 8),
         CardInputLoginTile(
-          label: 'المستخدم User',
+          label: tr('المستخدم User'),
           controller: _username,
         ),
         const SizedBox(height: 8),
         CardInputLoginTile(
-          label: 'كلمة السر Pass',
+          label: tr('كلمة السر Pass'),
           controller: _password,
         ),
         const SizedBox(height: 14),
@@ -379,7 +383,7 @@ class CardXTREAMState extends State<CardXTREAM> {
             if (_domain.text.trim().isEmpty ||
                 _username.text.trim().isEmpty ||
                 _password.text.trim().isEmpty) {
-              showSoftToast("أدخل رابط السيرفر واسم المستخدم وكلمة السر");
+              showSoftToast(tr("أدخل رابط السيرفر واسم المستخدم وكلمة السر"));
               return;
             }
 
@@ -387,7 +391,9 @@ class CardXTREAMState extends State<CardXTREAM> {
                 _domain.text.trim().replaceAll(RegExp(r'/+$'), '');
             final cleanUser = _username.text.trim();
             final accName = _name.text.trim().isEmpty
-                ? "كود ($cleanUser)"
+                ? (AppLanguage.isArabic
+                    ? "كود ($cleanUser)"
+                    : "Code ($cleanUser)")
                 : _name.text.trim();
 
             context.read<AuthBloc>().add(AuthRegister(
@@ -500,7 +506,9 @@ class CardPlaylistTile extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              "اضغط لتشغيل هذا الكود مباشرة (${model.typeLogin})",
+              AppLanguage.isArabic
+                  ? "اضغط لتشغيل هذا الكود مباشرة (${model.typeLogin})"
+                  : "Tap to play this code directly (${model.typeLogin})",
               style: styleBody.copyWith(
                 color: const Color(0xFFD5B055),
                 fontSize: sizeTxt,
@@ -557,7 +565,7 @@ class CardFluentDeletePlaylist extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'هل تريد حذف هذا الكود المحفوظ نهائياً؟',
+                tr('هل تريد حذف هذا الكود المحفوظ نهائياً؟'),
                 style: styleBody,
               ),
               const SizedBox(height: 15),
@@ -566,7 +574,7 @@ class CardFluentDeletePlaylist extends StatelessWidget {
                 children: [
                   Button(
                     child: Text(
-                      'إلغاء',
+                      tr('إلغاء'),
                       style: styleBody.copyWith(
                         fontSize: deviceIsWeb(context) ? 10 : 12,
                       ),
@@ -579,7 +587,7 @@ class CardFluentDeletePlaylist extends StatelessWidget {
                   Button(
                     onPressed: onDelete,
                     child: Text(
-                      'حذف',
+                      tr('حذف'),
                       style: styleBody.copyWith(
                         fontSize: deviceIsWeb(context) ? 10 : 12,
                       ),
@@ -619,14 +627,14 @@ class _CardMyPlaylistsState extends State<CardMyPlaylists> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    "لا توجد أكواد محفوظة بعد",
+                    tr("لا توجد أكواد محفوظة بعد"),
                     style: styleBody,
                   ),
                   const SizedBox(height: 10),
                   if (widget.onAddNewTap != null)
                     FilledButton(
                       onPressed: widget.onAddNewTap,
-                      child: const Text("إضافة كود جديد +"),
+                      child: Text(tr("إضافة كود جديد +")),
                     ),
                 ],
               ),

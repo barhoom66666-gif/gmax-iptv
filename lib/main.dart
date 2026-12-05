@@ -51,6 +51,13 @@ void main() async {
   }
 
   try {
+    await AppLanguage.load();
+    await AppAppearance.load();
+  } catch (e) {
+    debugPrint("Preferences init error: $e");
+  }
+
+  try {
     // if it's not on the web, windows or android, load the accent color
     if ([
       TargetPlatform.windows,
@@ -171,39 +178,53 @@ class MyApp extends StatelessWidget {
           create: (BuildContext context) => CategoriesCubit(),
         ),
       ],
-      child: FluentApp.router(
-        title: kAppName,
-        debugShowCheckedModeBanner: false,
-        darkTheme: FluentThemeData(
-          brightness: Brightness.dark,
-          accentColor: kColorPrimary.toAccentColor(),
-          visualDensity: VisualDensity.standard,
-          scaffoldBackgroundColor: kBackgroundScaffold,
-          navigationPaneTheme: const NavigationPaneThemeData(
-            backgroundColor: kBackgroundScaffold,
-            highlightColor: kColorPrimaryDark,
-          ),
-          fontFamily: kFontFamily,
-        ),
-        themeMode: ThemeMode.dark,
-        theme: FluentThemeData(
-          accentColor: kColorPrimary.toAccentColor(),
-          visualDensity: VisualDensity.standard,
-          scaffoldBackgroundColor: kBackgroundScaffold,
-          fontFamily: kFontFamily,
-        ),
-        builder: (context, child) => ResponsiveBreakpoints.builder(
-          child: VipPinLockGate(child: child!),
-          breakpoints: [
-            const Breakpoint(start: 0, end: 450, name: MOBILE),
-            const Breakpoint(start: 451, end: 800, name: TABLET),
-            const Breakpoint(start: 801, end: 1920, name: DESKTOP),
-            const Breakpoint(start: 1921, end: double.infinity, name: '4K'),
-          ],
-        ),
-        routeInformationParser: router.routeInformationParser,
-        routerDelegate: router.routerDelegate,
-        routeInformationProvider: router.routeInformationProvider,
+      child: AnimatedBuilder(
+        animation: Listenable.merge([AppLanguage.code, AppAppearance.light]),
+        builder: (context, _) {
+          return FluentApp.router(
+            title: kAppName,
+            debugShowCheckedModeBanner: false,
+            locale: AppLanguage.locale,
+            supportedLocales: FluentLocalizations.supportedLocales,
+            localizationsDelegates: FluentLocalizations.localizationsDelegates,
+            darkTheme: FluentThemeData(
+              brightness: Brightness.dark,
+              accentColor: kColorPrimary.toAccentColor(),
+              visualDensity: VisualDensity.standard,
+              scaffoldBackgroundColor: kBackgroundScaffold,
+              navigationPaneTheme: const NavigationPaneThemeData(
+                backgroundColor: kBackgroundScaffold,
+                highlightColor: kColorPrimaryDark,
+              ),
+              fontFamily: kFontFamily,
+            ),
+            themeMode:
+                AppAppearance.light.value ? ThemeMode.light : ThemeMode.dark,
+            theme: FluentThemeData(
+              brightness: Brightness.light,
+              accentColor: kColorPrimary.toAccentColor(),
+              visualDensity: VisualDensity.standard,
+              scaffoldBackgroundColor: AppPalette.background,
+              fontFamily: kFontFamily,
+            ),
+            builder: (context, child) => Directionality(
+              textDirection: AppLanguage.direction,
+              child: ResponsiveBreakpoints.builder(
+                child: VipPinLockGate(child: child!),
+                breakpoints: [
+                  const Breakpoint(start: 0, end: 450, name: MOBILE),
+                  const Breakpoint(start: 451, end: 800, name: TABLET),
+                  const Breakpoint(start: 801, end: 1920, name: DESKTOP),
+                  const Breakpoint(
+                      start: 1921, end: double.infinity, name: '4K'),
+                ],
+              ),
+            ),
+            routeInformationParser: router.routeInformationParser,
+            routerDelegate: router.routerDelegate,
+            routeInformationProvider: router.routeInformationProvider,
+          );
+        },
       ),
     );
   }
@@ -335,7 +356,7 @@ class _VipPinLockGateState extends State<VipPinLockGate> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      "بوابة الحماية الخاصة",
+                      tr("بوابة الحماية الخاصة"),
                       style: styleBody.copyWith(
                         fontSize: 11.5,
                         color: const Color(0xFF8A949E),
@@ -358,7 +379,7 @@ class _VipPinLockGateState extends State<VipPinLockGate> {
             ),
             const SizedBox(width: 6),
             Text(
-              "أدخل رمز المرور (PIN)",
+              tr("أدخل رمز المرور (PIN)"),
               style: styleBody.copyWith(
                 fontSize: 13.5,
                 color: const Color(0xFFF2F4F6),
@@ -412,7 +433,7 @@ class _VipPinLockGateState extends State<VipPinLockGate> {
         ),
         const SizedBox(height: 10),
         Text(
-          _hasError ? "الرمز غير صحيح، حاول مرة أخرى" : "الرمز الافتراضي: 2026",
+          _hasError ? tr("الرمز غير صحيح، حاول مرة أخرى") : tr("الرمز الافتراضي: 2026"),
           style: styleBody.copyWith(
             fontSize: 12,
             color: _hasError
@@ -453,7 +474,7 @@ class _VipPinLockGateState extends State<VipPinLockGate> {
           const SizedBox(height: 9),
           rowOf(
             _buildKey(
-              "مسح",
+              tr("مسح"),
               onTap: () {
                 setState(() {
                   _entered = "";
@@ -479,7 +500,7 @@ class _VipPinLockGateState extends State<VipPinLockGate> {
     final isWide = size.width >= 620;
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLanguage.direction,
       child: Container(
         width: double.infinity,
         height: double.infinity,

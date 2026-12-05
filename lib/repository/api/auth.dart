@@ -23,7 +23,9 @@ class AuthApi {
       // Generate a unique account name if empty or generic so it never overwrites previous codes
       var finalAccountName = accountName.trim();
       if (finalAccountName.isEmpty || finalAccountName == "user") {
-        finalAccountName = "كود ($cleanUser)";
+        finalAccountName = AppLanguage.isArabic
+            ? "كود ($cleanUser)"
+            : "Code ($cleanUser)";
       }
 
       if (cleanUrl == "https://demo.gmax.iptv" || cleanUser == "demo") {
@@ -102,7 +104,7 @@ class AuthApi {
               final Map<String, dynamic> json = jsonDecode(body);
               final uInfo = json['user_info'];
               if (uInfo is Map && (uInfo['auth'] == 0 || uInfo['auth'] == '0')) {
-                showWarningToast("الكود غير مفعل أو انتهت صلاحيته");
+                showWarningToast(tr("الكود غير مفعل أو انتهت صلاحيته"));
                 return null;
               }
               final user = UserModel.fromJson(
@@ -118,7 +120,7 @@ class AuthApi {
         }
       }
 
-      showWarningToast("تعذر الاتصال بالسيرفر، تأكد من الرابط أو الكود");
+      showWarningToast(tr("تعذر الاتصال بالسيرفر، تأكد من الرابط أو الكود"));
       return null;
     } catch (e) {
       debugPrint("Error: $e");

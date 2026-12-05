@@ -123,7 +123,7 @@ class _MoviePageState extends State<MoviePage> {
         if (categories.isEmpty) {
           return Center(
             child: Text(
-              "لا توجد باقات أفلام — اضغط تحديث من الإعدادات",
+              tr("لا توجد باقات أفلام — اضغط تحديث من الإعدادات"),
               style: styleTitle.copyWith(fontSize: 14),
             ),
           );
@@ -168,9 +168,9 @@ class _MoviePageState extends State<MoviePage> {
                     children: [
                       Container(
                         width: 240,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF0D1217),
-                          border: Border(
+                        decoration: BoxDecoration(
+                          color: AppPalette.cardDark,
+                          border: const Border(
                             right:
                                 BorderSide(color: Color(0x40D5B055), width: 1),
                           ),
@@ -182,11 +182,11 @@ class _MoviePageState extends State<MoviePage> {
                             if (idx == 0) {
                               return _buildCatItem(
                                 label:
-                                    "الأفلام المفضلة (${favState.movies.length})",
+                                    "${tr("الأفلام المفضلة")} (${favState.movies.length})",
                                 isSelected: isFavSelected,
                                 isFav: true,
                                 onTap: () => _selectCategory(
-                                    _kFavCategoryId, "الأفلام المفضلة"),
+                                    _kFavCategoryId, tr("الأفلام المفضلة")),
                               );
                             }
                             final cat = categories[idx - 1];
@@ -207,7 +207,7 @@ class _MoviePageState extends State<MoviePage> {
                 }
 
                 final catLabels = <String>[
-                  "الأفلام المفضلة (${favState.movies.length})",
+                  "${tr("الأفلام المفضلة")} (${favState.movies.length})",
                   ...categories.map((c) => c.categoryName ?? ""),
                 ];
                 final catFavFlags = <bool>[
@@ -236,7 +236,7 @@ class _MoviePageState extends State<MoviePage> {
                         setState(() => _catsExpanded = false);
                         if (i == 0) {
                           _selectCategory(
-                              _kFavCategoryId, "الأفلام المفضلة");
+                              _kFavCategoryId, tr("الأفلام المفضلة"));
                         } else {
                           final cat = categories[i - 1];
                           _selectCategory(cat.categoryId.toString(),
@@ -270,8 +270,8 @@ class _MoviePageState extends State<MoviePage> {
           padding: const EdgeInsets.all(20),
           child: Text(
             isFavTab
-                ? "لا توجد أفلام في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي فيلم لإضافته هنا"
-                : "لا توجد أفلام في هذه الباقة",
+                ? tr("لا توجد أفلام في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي فيلم لإضافته هنا")
+                : tr("لا توجد أفلام في هذه الباقة"),
             style:
                 styleBody.copyWith(fontSize: 13, color: const Color(0xFFFCE38A)),
             textAlign: TextAlign.center,

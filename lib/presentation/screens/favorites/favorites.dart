@@ -24,7 +24,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                     colors: [Color(0xFFE5C158), Color(0xFF9A711C)],
                   )
                 : null,
-            color: selected ? null : const Color(0xFF141A22),
+            color: selected ? null : AppPalette.cardDark,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: selected
@@ -77,7 +77,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   Widget _movieGrid(List<ChannelMovie> movies) {
     if (movies.isEmpty) {
-      return _empty("لا توجد أفلام في المفضلة بعد.\nاضغط على أيقونة الحفظ أعلى أي فيلم لإضافته هنا.");
+      return _empty(tr("لا توجد أفلام في المفضلة بعد.\nاضغط على أيقونة الحفظ أعلى أي فيلم لإضافته هنا."));
     }
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
@@ -97,7 +97,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           onTap: () {
             router.pushNamed(
               screenMoviesDetails,
-              queryParameters: {"channel_name": "المفضلة"},
+              queryParameters: {"channel_name": tr("المفضلة")},
               extra: m,
             );
           },
@@ -111,7 +111,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
-                          color: const Color(0xFF141A22),
+                          color: AppPalette.cardDark,
                           child: CachedNetworkImage(
                             imageUrl: m.streamIcon ?? "",
                             fit: BoxFit.cover,
@@ -197,7 +197,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   Widget _serieGrid(List<ChannelSerie> series) {
     if (series.isEmpty) {
-      return _empty("لا توجد مسلسلات في المفضلة بعد.\nاضغط على أيقونة الحفظ أعلى أي مسلسل لإضافته هنا.");
+      return _empty(tr("لا توجد مسلسلات في المفضلة بعد.\nاضغط على أيقونة الحفظ أعلى أي مسلسل لإضافته هنا."));
     }
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
@@ -214,7 +214,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
           onTap: () {
             router.pushNamed(
               screenSerieDetails,
-              queryParameters: {"channel_name": "المفضلة"},
+              queryParameters: {"channel_name": tr("المفضلة")},
               extra: s,
             );
           },
@@ -228,7 +228,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
-                          color: const Color(0xFF141A22),
+                          color: AppPalette.cardDark,
                           child: CachedNetworkImage(
                             imageUrl: s.cover ?? "",
                             fit: BoxFit.cover,
@@ -282,7 +282,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
 
   Widget _liveGrid(List<ChannelLive> lives) {
     if (lives.isEmpty) {
-      return _empty("لا توجد قنوات في المفضلة بعد.\nاضغط على أيقونة القلب أعلى أي قناة لإضافتها هنا.");
+      return _empty(tr("لا توجد قنوات في المفضلة بعد.\nاضغط على أيقونة القلب أعلى أي قناة لإضافتها هنا."));
     }
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
@@ -302,13 +302,13 @@ class _FavoritesPageState extends State<FavoritesPage> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLanguage.direction,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF080B0F), Color(0xFF0A0D12)],
+            colors: [AppPalette.background, AppPalette.backgroundEnd],
           ),
         ),
         child: SafeArea(
@@ -332,7 +332,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                     ),
                     const Spacer(),
                     Text(
-                      "المفضلة",
+                      tr("المفضلة"),
                       style: styleTitle.copyWith(
                         fontSize: 20,
                         color: Colors.white,
@@ -356,9 +356,9 @@ class _FavoritesPageState extends State<FavoritesPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: Row(
                       children: [
-                        _tabPill("أفلام", 0, favState.movies.length),
-                        _tabPill("مسلسلات", 1, favState.series.length),
-                        _tabPill("قنوات", 2, favState.lives.length),
+                        _tabPill(tr("أفلام"), 0, favState.movies.length),
+                        _tabPill(tr("مسلسلات"), 1, favState.series.length),
+                        _tabPill(tr("قنوات"), 2, favState.lives.length),
                       ],
                     ),
                   );

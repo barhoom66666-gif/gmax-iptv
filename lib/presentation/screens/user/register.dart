@@ -48,7 +48,7 @@ class _RegisterPageState extends State<RegisterPage>
     final users = await AuthLocale.getListUsers();
     if (!mounted) return;
     if (users.isEmpty) {
-      showWarningToast("لا يوجد حساب محفوظ. أضف كودًا للمتابعة.");
+      showWarningToast(tr("لا يوجد حساب محفوظ. أضف كودًا للمتابعة."));
       return;
     }
     final user = users.first;
@@ -87,7 +87,7 @@ class _RegisterPageState extends State<RegisterPage>
                     ),
                     const SizedBox(width: 5),
                     Text(
-                      "إضافة كود جديد +",
+                      tr("إضافة كود جديد +"),
                       style: styleBody.copyWith(
                         color: Colors.black,
                         fontWeight: FontWeight.bold,
@@ -108,7 +108,7 @@ class _RegisterPageState extends State<RegisterPage>
                       ));
                 },
                 child: Text(
-                  "▶ تشغيل الباقة التجريبية المباشرة (Demo)",
+                  tr("▶ تشغيل الباقة التجريبية المباشرة (Demo)"),
                   style: styleBody.copyWith(
                     color: Colors.black,
                     fontWeight: FontWeight.bold,
@@ -126,7 +126,7 @@ class _RegisterPageState extends State<RegisterPage>
                 SizedBox(
                   width: 80,
                   child: Text(
-                    'نوع القائمة',
+                    tr('نوع القائمة'),
                     style: styleBody,
                   ),
                 ),
@@ -150,9 +150,9 @@ class _RegisterPageState extends State<RegisterPage>
                     indicatorPadding: EdgeInsets.zero,
                     labelPadding: EdgeInsets.zero,
                     tabs: [
-                      "رابط M3U",
-                      "كود XTREME",
-                      "الأكواد المحفوظة"
+                      tr("رابط M3U"),
+                      tr("كود XTREME"),
+                      tr("الأكواد المحفوظة")
                     ]
                         .map(
                           (text) => Text(

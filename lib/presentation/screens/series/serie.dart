@@ -123,7 +123,7 @@ class _SeriePageState extends State<SeriePage> {
         if (categories.isEmpty) {
           return Center(
             child: Text(
-              "لا توجد باقات مسلسلات — اضغط تحديث من الإعدادات",
+              tr("لا توجد باقات مسلسلات — اضغط تحديث من الإعدادات"),
               style: styleTitle.copyWith(fontSize: 14),
             ),
           );
@@ -168,9 +168,9 @@ class _SeriePageState extends State<SeriePage> {
                     children: [
                       Container(
                         width: 240,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFF0D1217),
-                          border: Border(
+                        decoration: BoxDecoration(
+                          color: AppPalette.cardDark,
+                          border: const Border(
                             right:
                                 BorderSide(color: Color(0x40D5B055), width: 1),
                           ),
@@ -182,11 +182,11 @@ class _SeriePageState extends State<SeriePage> {
                             if (idx == 0) {
                               return _buildCatItem(
                                 label:
-                                    "المسلسلات المفضلة (${favState.series.length})",
+                                    "${tr("المسلسلات المفضلة")} (${favState.series.length})",
                                 isSelected: isFavSelected,
                                 isFav: true,
                                 onTap: () => _selectCategory(
-                                    _kFavCategoryId, "المسلسلات المفضلة"),
+                                    _kFavCategoryId, tr("المسلسلات المفضلة")),
                               );
                             }
                             final cat = categories[idx - 1];
@@ -207,7 +207,7 @@ class _SeriePageState extends State<SeriePage> {
                 }
 
                 final catLabels = <String>[
-                  "المسلسلات المفضلة (${favState.series.length})",
+                  "${tr("المسلسلات المفضلة")} (${favState.series.length})",
                   ...categories.map((c) => c.categoryName ?? ""),
                 ];
                 final catFavFlags = <bool>[
@@ -236,7 +236,7 @@ class _SeriePageState extends State<SeriePage> {
                         setState(() => _catsExpanded = false);
                         if (i == 0) {
                           _selectCategory(
-                              _kFavCategoryId, "المسلسلات المفضلة");
+                              _kFavCategoryId, tr("المسلسلات المفضلة"));
                         } else {
                           final cat = categories[i - 1];
                           _selectCategory(cat.categoryId.toString(),
@@ -270,8 +270,8 @@ class _SeriePageState extends State<SeriePage> {
           padding: const EdgeInsets.all(20),
           child: Text(
             isFavTab
-                ? "لا توجد مسلسلات في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي مسلسل لإضافته هنا"
-                : "لا توجد مسلسلات في هذه الباقة",
+                ? tr("لا توجد مسلسلات في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي مسلسل لإضافته هنا")
+                : tr("لا توجد مسلسلات في هذه الباقة"),
             style:
                 styleBody.copyWith(fontSize: 13, color: const Color(0xFFFCE38A)),
             textAlign: TextAlign.center,

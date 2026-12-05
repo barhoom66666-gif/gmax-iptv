@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -33,6 +34,8 @@ import '../repository/models/channel_serie.dart';
 import '../repository/models/offer.dart';
 import '../repository/models/serie_details.dart';
 import '../repository/models/video.dart';
+
+part 'app_language.dart';
 
 part 'colors.dart';
 
