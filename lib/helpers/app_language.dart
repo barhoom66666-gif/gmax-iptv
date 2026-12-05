@@ -1,5 +1,8 @@
 part of 'helpers.dart';
 
+/// Short global accessor used across the app for static UI strings.
+String tr(String arabic) => AppLanguage.tr(arabic);
+
 /// App-wide language state and the Arabic → English dictionary.
 ///
 /// The app was originally Arabic-only. Static UI strings are passed through
