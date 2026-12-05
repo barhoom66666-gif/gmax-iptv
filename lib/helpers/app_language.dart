@@ -209,6 +209,12 @@ class AppLanguage {
     'داكن': 'Dark',
     'فاتح': 'Light',
 
+    // Section search
+    'ابحث في الأفلام...': 'Search movies...',
+    'ابحث في المسلسلات...': 'Search series...',
+    'ابحث في القنوات...': 'Search channels...',
+    'لا توجد نتائج مطابقة لبحثك': 'No results match your search',
+
     // Home
     'اليوم': 'Today',
     'تم إلغاء تذكير المباراة': 'Match reminder cancelled',

@@ -13,6 +13,14 @@ class _SeriePageState extends State<SeriePage> {
   String _selectedCategoryName = "";
   Future<List<ChannelSerie>>? _seriesFuture;
   bool _catsExpanded = false;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = "";
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void _selectCategory(String cid, String cname) {
     if (_selectedCategoryId == cid &&
@@ -141,8 +149,16 @@ class _SeriePageState extends State<SeriePage> {
           builder: (context, favState) {
             return BlocBuilder<SearchCubit, SearchState>(
               builder: (context, stateSearch) {
-                final searchKey = stateSearch.searchKey.trim().toLowerCase();
+                final localKey = _searchQuery.trim().toLowerCase();
+                final globalKey = stateSearch.searchKey.trim().toLowerCase();
+                final searchKey = localKey.isNotEmpty ? localKey : globalKey;
                 final isFavSelected = _selectedCategoryId == _kFavCategoryId;
+                final searchBar = SectionSearchBar(
+                  controller: _searchController,
+                  hint: tr("ابحث في المسلسلات..."),
+                  onChanged: (value) =>
+                      setState(() => _searchQuery = value),
+                );
 
                 final gridArea = Expanded(
                   child: isFavSelected
@@ -164,8 +180,12 @@ class _SeriePageState extends State<SeriePage> {
                 );
 
                 if (isWide) {
-                  return Row(
+                  return Column(
                     children: [
+                      searchBar,
+                      Expanded(
+                        child: Row(
+                          children: [
                       Container(
                         width: 240,
                         decoration: BoxDecoration(
@@ -201,8 +221,11 @@ class _SeriePageState extends State<SeriePage> {
                           },
                         ),
                       ),
-                      gridArea,
-                    ],
+                          gridArea,
+                        ],
+                      ),
+                    ),
+                  ],
                   );
                 }
 
@@ -225,6 +248,7 @@ class _SeriePageState extends State<SeriePage> {
 
                 return Column(
                   children: [
+                    searchBar,
                     CategoryDropdownBar(
                       labels: catLabels,
                       favoriteFlags: catFavFlags,
@@ -269,9 +293,11 @@ class _SeriePageState extends State<SeriePage> {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Text(
-            isFavTab
-                ? tr("لا توجد مسلسلات في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي مسلسل لإضافته هنا")
-                : tr("لا توجد مسلسلات في هذه الباقة"),
+            searchKey.isNotEmpty
+                ? tr("لا توجد نتائج مطابقة لبحثك")
+                : isFavTab
+                    ? tr("لا توجد مسلسلات في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي مسلسل لإضافته هنا")
+                    : tr("لا توجد مسلسلات في هذه الباقة"),
             style:
                 styleBody.copyWith(fontSize: 13, color: const Color(0xFFFCE38A)),
             textAlign: TextAlign.center,

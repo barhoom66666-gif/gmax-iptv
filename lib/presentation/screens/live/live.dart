@@ -12,6 +12,14 @@ class _LivePageState extends State<LivePage> {
   String? _selectedCategoryId;
   Future<List<ChannelLive>>? _channelsFuture;
   bool _catsExpanded = false;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = "";
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void _selectCategory(String categoryId) {
     if (_selectedCategoryId == categoryId &&
@@ -138,8 +146,16 @@ class _LivePageState extends State<LivePage> {
           builder: (context, favState) {
             return BlocBuilder<SearchCubit, SearchState>(
               builder: (context, stateSearch) {
-                final searchKey = stateSearch.searchKey.trim().toLowerCase();
+                final localKey = _searchQuery.trim().toLowerCase();
+                final globalKey = stateSearch.searchKey.trim().toLowerCase();
+                final searchKey = localKey.isNotEmpty ? localKey : globalKey;
                 final isFavSelected = _selectedCategoryId == _kFavCategoryId;
+                final searchBar = SectionSearchBar(
+                  controller: _searchController,
+                  hint: tr("ابحث في القنوات..."),
+                  onChanged: (value) =>
+                      setState(() => _searchQuery = value),
+                );
 
                 final gridArea = Expanded(
                   child: isFavSelected
@@ -160,8 +176,12 @@ class _LivePageState extends State<LivePage> {
                 );
 
                 if (isWide) {
-                  return Row(
+                  return Column(
                     children: [
+                      searchBar,
+                      Expanded(
+                        child: Row(
+                          children: [
                       Container(
                         width: 240,
                         decoration: BoxDecoration(
@@ -195,8 +215,11 @@ class _LivePageState extends State<LivePage> {
                           },
                         ),
                       ),
-                      gridArea,
-                    ],
+                          gridArea,
+                        ],
+                      ),
+                    ),
+                  ],
                   );
                 }
 
@@ -219,6 +242,7 @@ class _LivePageState extends State<LivePage> {
 
                 return Column(
                   children: [
+                    searchBar,
                     CategoryDropdownBar(
                       labels: catLabels,
                       favoriteFlags: catFavFlags,
@@ -260,9 +284,11 @@ class _LivePageState extends State<LivePage> {
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: Text(
-            isFavTab
-                ? tr("لا توجد قنوات في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي قناة لإضافتها هنا")
-                : tr("لا توجد قنوات في هذه الباقة"),
+            searchKey.isNotEmpty
+                ? tr("لا توجد نتائج مطابقة لبحثك")
+                : isFavTab
+                    ? tr("لا توجد قنوات في المفضلة بعد — اضغط على علامة القلب ♥ أعلى أي قناة لإضافتها هنا")
+                    : tr("لا توجد قنوات في هذه الباقة"),
             style:
                 styleBody.copyWith(fontSize: 13, color: const Color(0xFFFCE38A)),
             textAlign: TextAlign.center,

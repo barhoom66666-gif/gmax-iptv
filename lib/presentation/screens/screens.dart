@@ -54,6 +54,8 @@ part 'home/screenshot.dart';
 
 part 'shared/category_dropdown.dart';
 
+part 'shared/section_search.dart';
+
 part 'favorites/favorites.dart';
 
 part 'movie/movie.dart';
