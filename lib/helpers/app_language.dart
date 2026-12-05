@@ -14,8 +14,8 @@ class AppLanguage {
 
   static bool get isArabic => code.value == 'ar';
 
-  static TextDirection get direction =>
-      isArabic ? TextDirection.rtl : TextDirection.ltr;
+  static ui.TextDirection get direction =>
+      isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr;
 
   static Locale get locale => Locale(code.value);
 
