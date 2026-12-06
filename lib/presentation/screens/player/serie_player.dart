@@ -21,8 +21,9 @@ class _SeasonPageState extends State<SeasonPage> {
 
   VideoController? _controller;
   Player player = Player();
+  bool _episodesOpen = false;
 
-  _init() async {
+  Future<void> _init() async {
     final state = context.read<AuthBloc>().state;
 
     if (state is AuthSuccess) {
@@ -38,130 +39,231 @@ class _SeasonPageState extends State<SeasonPage> {
         videos,
         index: 0,
       );
+
+      if (!mounted) return;
+      setState(() {
+        _controller = VideoController(player);
+      });
       await player.open(playable);
-      _controller = VideoController(player);
-      setState(() {});
     }
   }
 
   @override
   void initState() {
-    //loadInterstitialAd();
     super.initState();
+    goFullScreen(true);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
     WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
       _init();
     });
   }
 
   @override
-  void dispose() async {
+  void dispose() {
     player.stop();
+    player.dispose();
+    goFullScreen(false);
     super.dispose();
-    await player.dispose();
+  }
+
+  String get _currentTitle {
+    final episode = selectedEpisode < widget.episodes.length
+        ? widget.episodes[selectedEpisode]
+        : null;
+    if (episode == null) return widget.season;
+    return episode.title ??
+        (AppLanguage.isArabic
+            ? "الحلقة ${episode.episodeNum ?? selectedEpisode + 1}"
+            : "Episode ${episode.episodeNum ?? selectedEpisode + 1}");
+  }
+
+  String _episodeLabel(Episode episode, int index) {
+    return episode.title ??
+        (AppLanguage.isArabic
+            ? "الحلقة ${episode.episodeNum ?? index + 1}"
+            : "Episode ${episode.episodeNum ?? index + 1}");
   }
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        ///Background
-        ThumpMovie(image: widget.image),
-        BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
-          child: SizedBox(
-            width: getSize(context).width,
-            height: getSize(context).height,
+        if (_controller == null)
+          const ColoredBox(
+            color: Colors.black,
+            child: Center(
+              child: ProgressRing(
+                strokeWidth: 3,
+                activeColor: Color(0xFFD5B055),
+              ),
+            ),
+          )
+        else
+          AlzaabiPlayerView(
+            player: player,
+            controller: _controller!,
+            title: _currentTitle,
+            onClose: () => context.pop(),
+            topBarAction: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _episodesOpen = !_episodesOpen),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Icon(
+                  FluentIcons.list,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+            ),
           ),
-        ),
-        Container(
-          width: getSize(context).width,
-          height: getSize(context).height,
-          color: Colors.black.withOpacity(.8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        width: getSize(context).width,
-                        height: getSize(context).height * .8,
-                        margin: const EdgeInsets.symmetric(
-                          vertical: 5,
-                          horizontal: 5,
-                        ),
-                        child: Stack(
-                          children: [
-                            ///Player
-                            _controller == null
-                                ? const SizedBox()
-                                : ClipRRect(
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: video.Video(
-                                      controller: _controller!,
-                                      wakelock: true,
-                                      onEnterFullscreen: () async {
-                                        goFullScreen(true);
-                                        debugPrint("onEnterFullscreen");
-                                      },
-                                      onExitFullscreen: () async {
-                                        debugPrint("onExitFullscreen");
-                                        goFullScreen(false);
-                                      },
-                                    ),
-                                  ),
-                          ],
+
+        if (_episodesOpen)
+          Positioned.fill(
+            child: GestureDetector(
+              onTap: () => setState(() => _episodesOpen = false),
+              child: Container(
+                color: Colors.black54,
+                alignment: AlignmentDirectional.centerEnd,
+                child: GestureDetector(
+                  onTap: () {},
+                  child: Container(
+                    width: MediaQuery.of(context).size.width < 600
+                        ? MediaQuery.of(context).size.width * 0.8
+                        : 360,
+                    height: double.infinity,
+                    decoration: BoxDecoration(
+                      color: AppPalette.background,
+                      border: Border(
+                        left: BorderSide(
+                          color: const Color(0x66D5B055),
+                          width: 1,
                         ),
                       ),
                     ),
-                    BannerWidget(
-                      adSize: AdSize.fullBanner,
-                      valueKey: ValueKey("serie-seasons-${widget.season}"),
+                    child: SafeArea(
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 12, 8, 8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    tr("الحلقات"),
+                                    style: styleTitle.copyWith(
+                                      fontSize: 16,
+                                      color: AppPalette.text,
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: Icon(
+                                    FluentIcons.chrome_close,
+                                    size: 16,
+                                    color: AppPalette.subtext,
+                                  ),
+                                  onPressed: () =>
+                                      setState(() => _episodesOpen = false),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
+                              itemCount: widget.episodes.length,
+                              itemBuilder: (_, i) {
+                                final episode = widget.episodes[i];
+                                if (episode == null) {
+                                  return const SizedBox();
+                                }
+                                final isSelected = selectedEpisode == i;
+                                return GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    setState(() {
+                                      selectedEpisode = i;
+                                      _episodesOpen = false;
+                                    });
+                                    player.jump(i);
+                                  },
+                                  child: Container(
+                                    margin: const EdgeInsets.only(bottom: 6),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? const Color(0x33D5B055)
+                                          : AppPalette.card,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? const Color(0xFFD5B055)
+                                            : AppPalette.border,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 28,
+                                          height: 28,
+                                          alignment: Alignment.center,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: isSelected
+                                                ? const Color(0xFFD5B055)
+                                                : AppPalette.cardDark,
+                                          ),
+                                          child: Text(
+                                            "${episode.episodeNum ?? i + 1}",
+                                            style: styleBody.copyWith(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: isSelected
+                                                  ? const Color(0xFF20170A)
+                                                  : AppPalette.text,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            _episodeLabel(episode, i),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: styleBody.copyWith(
+                                              fontSize: 12.5,
+                                              color: AppPalette.text,
+                                            ),
+                                          ),
+                                        ),
+                                        if (isSelected)
+                                          const Icon(
+                                            FluentIcons.play_solid,
+                                            size: 14,
+                                            color: Color(0xFFD5B055),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
               ),
-
-              ///Episodes
-              Container(
-                width: deviceIsWeb(context) ? 300 : 200,
-                color: Colors.black.withOpacity(.3),
-                child: ListView.separated(
-                  shrinkWrap: true,
-                  physics: const ScrollPhysics(),
-                  padding: const EdgeInsets.all(10),
-                  itemBuilder: (_, i) {
-                    final model = widget.episodes[i];
-
-                    if (model == null) {
-                      return const Text('No Episode');
-                    }
-
-                    return CardEpisode(
-                      model: model,
-                      isSelected: selectedEpisode == i,
-                      onTap: () async {
-                        if (selectedEpisode == i) {
-                          debugPrint("same episode idiot");
-                          return false;
-                        }
-                        selectedEpisode = i;
-                        player.jump(i);
-                        setState(() {});
-                      },
-                    );
-                  },
-                  separatorBuilder: (_, i) => const SizedBox(height: 10),
-                  itemCount: widget.episodes.length,
-                ),
-              ),
-            ],
+            ),
           ),
-        ),
-
-        ///GO BACK
-        const BackButtonX(),
       ],
     );
   }

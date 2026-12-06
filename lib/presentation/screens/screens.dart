@@ -74,6 +74,8 @@ part 'movie/more_movies.dart';
 
 part 'series/serie_details.dart';
 
+part 'player/player_view.dart';
+
 part 'player/movie_player.dart';
 
 part 'player/serie_player.dart';

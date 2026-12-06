@@ -213,6 +213,8 @@ class AppLanguage {
     'ابحث في الأفلام...': 'Search movies...',
     'ابحث في المسلسلات...': 'Search series...',
     'ابحث في القنوات...': 'Search channels...',
+    'مباشر': 'LIVE',
+    'الحلقات': 'Episodes',
     'لا توجد نتائج مطابقة لبحثك': 'No results match your search',
 
     // Home
