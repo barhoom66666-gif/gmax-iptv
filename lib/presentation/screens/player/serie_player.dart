@@ -126,7 +126,7 @@ class _SeasonPageState extends State<SeasonPage> {
             child: GestureDetector(
               onTap: () => setState(() => _episodesOpen = false),
               child: Container(
-                color: Colors.black54,
+                color: const Color(0x8A000000),
                 alignment: AlignmentDirectional.centerEnd,
                 child: GestureDetector(
                   onTap: () {},

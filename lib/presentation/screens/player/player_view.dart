@@ -326,7 +326,7 @@ class _AlzaabiPlayerViewState extends State<AlzaabiPlayerView> {
                                 '${_format(_position)} / ${_format(_duration)}',
                                 style: styleBody.copyWith(
                                   fontSize: 12,
-                                  color: Colors.white70,
+                                  color: const Color(0xB3FFFFFF),
                                 ),
                               ),
                           ],
@@ -422,7 +422,7 @@ class _AlzaabiPlayerViewState extends State<AlzaabiPlayerView> {
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2),
                       boxShadow: const [
-                        BoxShadow(color: Colors.black54, blurRadius: 4),
+                        BoxShadow(color: const Color(0x8A000000), blurRadius: 4),
                       ],
                     ),
                   ),
