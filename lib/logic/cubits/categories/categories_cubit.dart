@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../repository/api/api.dart';
@@ -7,6 +8,43 @@ part 'categories_state.dart';
 
 class CategoriesCubit extends Cubit<CategoriesState> {
   CategoriesCubit() : super(CategoriesState(const [], const [], const []));
+
+  Future<void>? _moviesRefresh;
+  DateTime? _lastMoviesRefresh;
+
+  /// Re-fetches movie categories from the provider even when a cached list
+  /// already exists. This makes newly added categories (for example
+  /// "أفلام تعرض في السينما") appear without a full content update.
+  Future<void> refreshMovies({bool force = false}) {
+    final existing = _moviesRefresh;
+    if (existing != null) return existing;
+
+    final last = _lastMoviesRefresh;
+    if (!force &&
+        last != null &&
+        DateTime.now().difference(last) < const Duration(minutes: 5)) {
+      return Future.value();
+    }
+
+    final future = _refreshMovies();
+    _moviesRefresh = future;
+    return future.whenComplete(() {
+      _moviesRefresh = null;
+      _lastMoviesRefresh = DateTime.now();
+    });
+  }
+
+  Future<void> _refreshMovies() async {
+    try {
+      final api = IpTvApi();
+      final movies = await api.getCategories("get_vod_categories");
+      if (movies.isEmpty) return;
+      await ChannelsLocale.saveChannels(movies, "movies");
+      emit(CategoriesState(state.lives, movies, state.series));
+    } catch (e) {
+      debugPrint("refreshMovies error: $e");
+    }
+  }
 
   initialCategories() async {
     var lives = await ChannelsLocale.getChannels("lives");

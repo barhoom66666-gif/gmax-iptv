@@ -2,20 +2,47 @@ part of '../screens.dart';
 
 bool kIsArabicLang = true;
 
+/// Normalizes provider category names so small spelling/Unicode differences
+/// do not stop us from finding the cinema category.
+String _normalizeCategoryName(String value) => value
+    .toLowerCase()
+    .replaceAll(RegExp(r'[\u200b-\u200f\u202a-\u202e\u2060\ufeff]'), '')
+    .replaceAll('أ', 'ا')
+    .replaceAll('إ', 'ا')
+    .replaceAll('آ', 'ا')
+    .replaceAll('ة', 'ه')
+    .replaceAll('ى', 'ي')
+    .replaceAll(RegExp(r'[^\u0600-\u06FFa-z0-9]+'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+/// True for names that explicitly describe currently-showing cinema movies.
+/// Generic names such as "سينما" are intentionally excluded: they may point
+/// at a classic-cinema category and should trigger a fresh category fetch.
+bool _isStrongCinemaName(String value) {
+  final n = _normalizeCategoryName(value);
+  return n.contains('افلام تعرض في السينما') ||
+      n.contains('تعرض في السينما') ||
+      n.contains('افلام تعرض') ||
+      n.contains('تعرض حاليا') ||
+      n.contains('قاعات السينما') ||
+      n.contains('افلام السينما') ||
+      n.contains('now playing') ||
+      n.contains('now showing') ||
+      n.contains('in theaters') ||
+      n.contains('in cinemas') ||
+      n.contains('cinema movies') ||
+      n.contains('box office') ||
+      n.contains('boxoffice');
+}
+
 /// Finds the provider category that represents movies currently in cinemas.
 /// Falls back to the first movie category when the provider uses a different
 /// naming scheme.
 CategoryModel? _findCinemaCategory(List<CategoryModel> categories) {
   if (categories.isEmpty) return null;
 
-  String norm(String value) => value
-      .toLowerCase()
-      .replaceAll('أ', 'ا')
-      .replaceAll('إ', 'ا')
-      .replaceAll('آ', 'ا')
-      .replaceAll('ة', 'ه')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  String norm(String value) => _normalizeCategoryName(value);
 
   const prioritized = [
     'افلام تعرض في السينما',
@@ -42,6 +69,19 @@ CategoryModel? _findCinemaCategory(List<CategoryModel> categories) {
   for (final key in prioritized) {
     for (var i = 0; i < names.length; i++) {
       if (names[i].contains(key)) return categories[i];
+    }
+  }
+
+  // Last resort: accept a category that mentions both movies and cinema even
+  // when the provider uses a different word order.
+  for (var i = 0; i < names.length; i++) {
+    final name = names[i];
+    if (name.contains('افلام') && name.contains('سينما')) {
+      return categories[i];
+    }
+    if (name.contains('movie') &&
+        (name.contains('cinema') || name.contains('theater'))) {
+      return categories[i];
     }
   }
   return null;
@@ -285,6 +325,7 @@ class _HomePageState extends State<HomePage> {
   String? _loadedRecentCatId;
   String _topMovieCatName = "";
   String _recentMovieCatName = "";
+  bool _requestedFreshCategories = false;
   List<LiveMatchItem> _todayFlatMatches = [];
   int _todayTotalMatches = 0;
   bool _loadingMatches = true;
@@ -572,7 +613,18 @@ class _HomePageState extends State<HomePage> {
 
   void _ensureMoviesLoaded(List<CategoryModel> movieCats) {
     if (movieCats.isEmpty) return;
-    final cinema = _findCinemaCategory(movieCats) ?? movieCats.first;
+    final foundCinema = _findCinemaCategory(movieCats);
+    final strongMatch = foundCinema != null &&
+        _isStrongCinemaName(foundCinema.categoryName ?? '');
+    if (!strongMatch && !_requestedFreshCategories) {
+      _requestedFreshCategories = true;
+      Future.microtask(() {
+        if (mounted) {
+          context.read<CategoriesCubit>().refreshMovies();
+        }
+      });
+    }
+    final cinema = foundCinema ?? movieCats.first;
     final firstId = cinema.categoryId.toString();
     _topMovieCatName = cinema.categoryName ?? "";
     if (_topMoviesFuture == null || _loadedMovieCatId != firstId) {
@@ -1477,9 +1529,17 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
   int _refreshKey = 0;
 
   Future<List<ChannelMovie>> _load() async {
-    final catState = context.read<CategoriesCubit>().state;
-    if (catState.movies.isEmpty) return [];
-    final cat = _findCinemaCategory(catState.movies) ?? catState.movies.first;
+    var movies = context.read<CategoriesCubit>().state.movies;
+    final initial = _findCinemaCategory(movies);
+    final strongMatch =
+        initial != null && _isStrongCinemaName(initial.categoryName ?? '');
+    if (!strongMatch) {
+      await context.read<CategoriesCubit>().refreshMovies();
+      if (!mounted) return [];
+      movies = context.read<CategoriesCubit>().state.movies;
+    }
+    if (movies.isEmpty) return [];
+    final cat = _findCinemaCategory(movies) ?? movies.first;
     _catId = cat.categoryId.toString();
     _catName = cat.categoryName ?? "";
     return MoviesLocale.getMoviesByCaty(_catId!, page: 1, pageSize: 90);
@@ -2338,11 +2398,12 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
   }
 }
 
-/// Small IMDb score badge used on movie posters.
+/// Small rating badge used on movie posters.
 ///
-/// While the IMDb lookup is in progress it shows "IMDb …". If the lookup fails
-/// it falls back to the provider rating (star icon) so the card never loses its
-/// rating completely.
+/// The score is sourced from IMDb, but no IMDb logo or branding is displayed.
+/// While the lookup is in progress it shows a star with an ellipsis. If the
+/// lookup fails it falls back to the provider rating so the card never loses
+/// its rating completely.
 class _ImdbRatingBadge extends StatefulWidget {
   const _ImdbRatingBadge({
     this.title,
@@ -2385,12 +2446,12 @@ class _ImdbRatingBadgeState extends State<_ImdbRatingBadge> {
       future: _future,
       builder: (context, snapshot) {
         final rating = snapshot.data;
-        if (rating != null) return _imdbBadge(rating);
+        if (rating != null) return _ratingBadge(rating);
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return _imdbBadge(null);
+          return _ratingBadge(null);
         }
         final fallback = _parseFallback(widget.fallback);
-        if (fallback != null) return _fallbackBadge(fallback);
+        if (fallback != null) return _ratingBadge(fallback);
         return const SizedBox.shrink();
       },
     );
@@ -2405,49 +2466,7 @@ class _ImdbRatingBadgeState extends State<_ImdbRatingBadge> {
     return value;
   }
 
-  Widget _imdbBadge(double? rating) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-      decoration: BoxDecoration(
-        color: const Color(0xE012151B),
-        borderRadius: BorderRadius.circular(5),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 3.5, vertical: 1.5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5C518),
-              borderRadius: BorderRadius.circular(2.5),
-            ),
-            child: const Text(
-              'IMDb',
-              style: TextStyle(
-                color: Color(0xFF101010),
-                fontSize: 7.5,
-                height: 1.0,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.1,
-              ),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            rating == null ? '…' : rating.toStringAsFixed(1),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _fallbackBadge(double rating) {
+  Widget _ratingBadge(double? rating) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
@@ -2457,19 +2476,19 @@ class _ImdbRatingBadgeState extends State<_ImdbRatingBadge> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const Icon(
+            FluentIcons.favorite_star_fill,
+            size: 9,
+            color: Color(0xFFF5A623),
+          ),
+          const SizedBox(width: 3),
           Text(
-            rating.toStringAsFixed(1),
+            rating == null ? '…' : rating.toStringAsFixed(1),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 10,
               fontWeight: FontWeight.bold,
             ),
-          ),
-          const SizedBox(width: 3),
-          const Icon(
-            FluentIcons.favorite_star_fill,
-            size: 9,
-            color: Color(0xFFF5A623),
           ),
         ],
       ),
