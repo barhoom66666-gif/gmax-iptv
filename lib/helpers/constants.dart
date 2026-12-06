@@ -3,7 +3,7 @@ part of 'helpers.dart';
 const String kAppName = "Alzaabi TV";
 const String kAppNamePro = 'Alzaabi TV VIP';
 const String kAppId = "com.gmax.iptv";
-const String kAppVersion = "3.8";
+const String kAppVersion = "3.9";
 
 //TODO: STATUS ADS ( true / false )
 const bool kShowAds = false;

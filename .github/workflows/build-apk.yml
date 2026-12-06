@@ -49,7 +49,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: "Alzaabi TV v3.8 — أحدث نسخة أندرويد جاهزة للتثبيت"
+          name: "Alzaabi TV v3.9 — مشغل جديد"
           files: |
             Alzaabi-TV.apk
             gmax-iptv.apk
