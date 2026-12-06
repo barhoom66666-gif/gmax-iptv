@@ -38,12 +38,14 @@ class _AlzaabiPlayerViewState extends State<AlzaabiPlayerView> {
   Duration _duration = Duration.zero;
   bool _playing = false;
   bool _buffering = false;
-  double _volume = 1.0;
+  double _volume = 100.0;
+  bool _isMuted = false;
+  double _lastVolume = 100.0;
   bool _controlsVisible = true;
   bool _dragging = false;
   double _dragValue = 0;
 
-  bool get _muted => _volume <= 0.001;
+  bool get _muted => _isMuted;
 
   @override
   void initState() {
@@ -52,6 +54,8 @@ class _AlzaabiPlayerViewState extends State<AlzaabiPlayerView> {
     _position = widget.player.state.position;
     _duration = widget.player.state.duration;
     _volume = widget.player.state.volume;
+    _isMuted = _volume <= 1.0;
+    _lastVolume = _volume > 1.0 ? _volume : 100.0;
 
     _subscriptions.add(widget.player.stream.playing.listen((value) {
       if (!mounted) return;
@@ -70,11 +74,6 @@ class _AlzaabiPlayerViewState extends State<AlzaabiPlayerView> {
       if (!mounted) return;
       setState(() => _buffering = value);
     }));
-    _subscriptions.add(widget.player.stream.volume.listen((value) {
-      if (!mounted) return;
-      setState(() => _volume = value);
-    }));
-
     _scheduleHide();
   }
 
@@ -127,7 +126,21 @@ class _AlzaabiPlayerViewState extends State<AlzaabiPlayerView> {
   }
 
   void _toggleMute() {
-    widget.player.setVolume(_muted ? 1.0 : 0.0);
+    if (_muted) {
+      final target = _lastVolume.clamp(1.0, 100.0).toDouble();
+      widget.player.setVolume(target);
+      setState(() {
+        _isMuted = false;
+        _volume = target;
+      });
+    } else {
+      _lastVolume = _volume > 1.0 ? _volume : 100.0;
+      widget.player.setVolume(0.0);
+      setState(() {
+        _isMuted = true;
+        _volume = 0.0;
+      });
+    }
     _showControls();
   }
 
