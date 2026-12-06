@@ -5,6 +5,7 @@ import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/foundation.dart';
 
 import 'package:flutter/services.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 
@@ -53,5 +54,7 @@ part 'themes.dart';
 part 'toast.dart';
 
 part 'ads.dart';
+
+part 'imdb_rating.dart';
 
 part 'notifications.dart';

@@ -2,6 +2,51 @@ part of '../screens.dart';
 
 bool kIsArabicLang = true;
 
+/// Finds the provider category that represents movies currently in cinemas.
+/// Falls back to the first movie category when the provider uses a different
+/// naming scheme.
+CategoryModel? _findCinemaCategory(List<CategoryModel> categories) {
+  if (categories.isEmpty) return null;
+
+  String norm(String value) => value
+      .toLowerCase()
+      .replaceAll('أ', 'ا')
+      .replaceAll('إ', 'ا')
+      .replaceAll('آ', 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  const prioritized = [
+    'افلام تعرض في السينما',
+    'تعرض في السينما',
+    'افلام تعرض',
+    'تعرض حاليا',
+    'افلام السينما',
+    'قاعات السينما',
+    'now playing',
+    'now showing',
+    'in theaters',
+    'in cinemas',
+    'cinema movies',
+    'theater',
+    'theatre',
+    'box office',
+    'boxoffice',
+    'السينما',
+    'سينما',
+    'cinema',
+  ];
+
+  final names = categories.map((c) => norm(c.categoryName ?? '')).toList();
+  for (final key in prioritized) {
+    for (var i = 0; i < names.length; i++) {
+      if (names[i].contains(key)) return categories[i];
+    }
+  }
+  return null;
+}
+
 class LiveMatchItem {
   final String id;
   final String leagueName;
@@ -238,6 +283,8 @@ class _HomePageState extends State<HomePage> {
   Future<List<ChannelMovie>>? _recentMoviesFuture;
   String? _loadedMovieCatId;
   String? _loadedRecentCatId;
+  String _topMovieCatName = "";
+  String _recentMovieCatName = "";
   List<LiveMatchItem> _todayFlatMatches = [];
   int _todayTotalMatches = 0;
   bool _loadingMatches = true;
@@ -525,15 +572,20 @@ class _HomePageState extends State<HomePage> {
 
   void _ensureMoviesLoaded(List<CategoryModel> movieCats) {
     if (movieCats.isEmpty) return;
-    final firstId = movieCats.first.categoryId.toString();
+    final cinema = _findCinemaCategory(movieCats) ?? movieCats.first;
+    final firstId = cinema.categoryId.toString();
+    _topMovieCatName = cinema.categoryName ?? "";
     if (_topMoviesFuture == null || _loadedMovieCatId != firstId) {
       _loadedMovieCatId = firstId;
       _topMoviesFuture =
           MoviesLocale.getMoviesByCaty(firstId, page: 1, pageSize: 12);
     }
-    final recentId = movieCats.length > 1
-        ? movieCats[1].categoryId.toString()
-        : firstId;
+    final recentCat = movieCats.firstWhere(
+      (c) => c.categoryId.toString() != firstId,
+      orElse: () => cinema,
+    );
+    _recentMovieCatName = recentCat.categoryName ?? "";
+    final recentId = recentCat.categoryId.toString();
     if (_recentMoviesFuture == null || _loadedRecentCatId != recentId) {
       _loadedRecentCatId = recentId;
       _recentMoviesFuture =
@@ -918,10 +970,6 @@ class _HomePageState extends State<HomePage> {
     bool isNew = false,
     VoidCallback? onTap,
   }) {
-    final ratingStr = (movie.rating != null && movie.rating!.isNotEmpty)
-        ? movie.rating!
-        : (movie.rating5based ?? "8.5");
-
     return GestureDetector(
       onTap: onTap ??
           () {
@@ -979,32 +1027,10 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(width: 4),
                   ],
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 6, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: const Color(0xE012151B),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          ratingStr,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(width: 3),
-                        const Icon(
-                          FluentIcons.favorite_star_fill,
-                          size: 9,
-                          color: Color(0xFFF5A623),
-                        ),
-                      ],
-                    ),
+                  _ImdbRatingBadge(
+                    title: movie.title ?? movie.name,
+                    year: movie.year,
+                    fallback: movie.rating,
                   ),
                   ],
                 ),
@@ -1184,9 +1210,14 @@ class _HomePageState extends State<HomePage> {
         final matchesBadgeCount = _todayTotalMatches > 0
             ? "$_todayTotalMatches"
             : liveCount;
-        final movieCatName = catState.movies.isNotEmpty
-            ? (catState.movies.first.categoryName ?? "")
-            : "";
+        final movieCatName = _topMovieCatName.isNotEmpty
+            ? _topMovieCatName
+            : (catState.movies.isNotEmpty
+                ? (catState.movies.first.categoryName ?? "")
+                : "");
+        final recentMovieCatName = _recentMovieCatName.isNotEmpty
+            ? _recentMovieCatName
+            : movieCatName;
         final cardWidth = (getSize(context).width - 28 - 20) / 3;
 
         return Directionality(
@@ -1390,8 +1421,9 @@ class _HomePageState extends State<HomePage> {
                     ),
                     const SizedBox(height: 22),
 
-                    // 5) أفضل الأفلام
-                    _buildSectionHeader(tr("أفضل الأفلام"), _openBestMoviesPage),
+                    // 5) أفلام تعرض في السينما
+                    _buildSectionHeader(
+                        tr("أفلام تعرض في السينما"), _openBestMoviesPage),
                     const SizedBox(height: 12),
                     _buildPosterRow(
                       _topMoviesFuture,
@@ -1404,7 +1436,7 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 12),
                     _buildPosterRow(
                       _recentMoviesFuture,
-                      catName: movieCatName,
+                      catName: recentMovieCatName,
                       markNew: true,
                     ),
                     const SizedBox(height: 22),
@@ -1429,7 +1461,7 @@ class _HomePageState extends State<HomePage> {
 }
 
 // ============================================================================
-// BEST MOVIES PAGE ("أفضل الأفلام" — 3-column poster grid, auto refresh)
+// CINEMA MOVIES PAGE ("أفلام تعرض في السينما" — 3-column poster grid)
 // ============================================================================
 class BestMoviesPage extends StatefulWidget {
   const BestMoviesPage({super.key});
@@ -1447,7 +1479,7 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
   Future<List<ChannelMovie>> _load() async {
     final catState = context.read<CategoriesCubit>().state;
     if (catState.movies.isEmpty) return [];
-    final cat = catState.movies.first;
+    final cat = _findCinemaCategory(catState.movies) ?? catState.movies.first;
     _catId = cat.categoryId.toString();
     _catName = cat.categoryName ?? "";
     return MoviesLocale.getMoviesByCaty(_catId!, page: 1, pageSize: 90);
@@ -1500,9 +1532,9 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
                     ),
                     const Spacer(),
                     Text(
-                      tr("أفضل الأفلام"),
+                      tr("أفلام تعرض في السينما"),
                       style: styleTitle.copyWith(
-                        fontSize: 20,
+                        fontSize: 18,
                         color: Colors.white,
                       ),
                     ),
@@ -1555,10 +1587,6 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
                           itemCount: movies.length,
                           itemBuilder: (_, idx) {
                             final m = movies[idx];
-                            final rating =
-                                (m.rating != null && m.rating!.isNotEmpty)
-                                    ? m.rating!
-                                    : (m.rating5based ?? "8.5");
                             final liked =
                                 favState.movies.any((f) => f.streamId == m.streamId);
                             return GestureDetector(
@@ -1590,32 +1618,10 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
                                   Positioned(
                                     top: 6,
                                     left: 6,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 6, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xE012151B),
-                                        borderRadius: BorderRadius.circular(5),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            rating,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 3),
-                                          const Icon(
-                                            FluentIcons.favorite_star_fill,
-                                            size: 9,
-                                            color: Color(0xFFF5A623),
-                                          ),
-                                        ],
-                                      ),
+                                    child: _ImdbRatingBadge(
+                                      title: m.title ?? m.name,
+                                      year: m.year,
+                                      fallback: m.rating,
                                     ),
                                   ),
                                   Positioned(
@@ -2327,6 +2333,145 @@ class _AllMatchesPageState extends State<AllMatchesPage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Small IMDb score badge used on movie posters.
+///
+/// While the IMDb lookup is in progress it shows "IMDb …". If the lookup fails
+/// it falls back to the provider rating (star icon) so the card never loses its
+/// rating completely.
+class _ImdbRatingBadge extends StatefulWidget {
+  const _ImdbRatingBadge({
+    this.title,
+    this.year,
+    this.fallback,
+  });
+
+  final String? title;
+  final String? year;
+  final String? fallback;
+
+  @override
+  State<_ImdbRatingBadge> createState() => _ImdbRatingBadgeState();
+}
+
+class _ImdbRatingBadgeState extends State<_ImdbRatingBadge> {
+  Future<double?>? _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ImdbRatingBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.title != widget.title || oldWidget.year != widget.year) {
+      _load();
+    }
+  }
+
+  void _load() {
+    _future = ImdbRatingService.instance.ratingFor(widget.title, widget.year);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<double?>(
+      future: _future,
+      builder: (context, snapshot) {
+        final rating = snapshot.data;
+        if (rating != null) return _imdbBadge(rating);
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return _imdbBadge(null);
+        }
+        final fallback = _parseFallback(widget.fallback);
+        if (fallback != null) return _fallbackBadge(fallback);
+        return const SizedBox.shrink();
+      },
+    );
+  }
+
+  double? _parseFallback(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final match = RegExp(r'\d+(?:\.\d+)?').firstMatch(raw);
+    if (match == null) return null;
+    final value = double.tryParse(match.group(0)!);
+    if (value == null || value <= 0) return null;
+    return value;
+  }
+
+  Widget _imdbBadge(double? rating) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xE012151B),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding:
+                const EdgeInsets.symmetric(horizontal: 3.5, vertical: 1.5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5C518),
+              borderRadius: BorderRadius.circular(2.5),
+            ),
+            child: const Text(
+              'IMDb',
+              style: TextStyle(
+                color: Color(0xFF101010),
+                fontSize: 7.5,
+                height: 1.0,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.1,
+              ),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            rating == null ? '…' : rating.toStringAsFixed(1),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _fallbackBadge(double rating) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xE012151B),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            rating.toStringAsFixed(1),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 3),
+          const Icon(
+            FluentIcons.favorite_star_fill,
+            size: 9,
+            color: Color(0xFFF5A623),
+          ),
+        ],
       ),
     );
   }

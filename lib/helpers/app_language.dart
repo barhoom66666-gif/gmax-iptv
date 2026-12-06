@@ -242,6 +242,7 @@ class AppLanguage {
     'اضغط هنا لعرض جدول المباريات الكامل ←':
         'Tap here to view the full match schedule ←',
     'أفضل الأفلام': 'Top movies',
+    'أفلام تعرض في السينما': 'Now Playing in Cinemas',
     'أضيف حديثاً': 'Recently added',
     'السجل': 'History',
     'لا توجد أفلام متاحة حالياً': 'No movies available right now',
