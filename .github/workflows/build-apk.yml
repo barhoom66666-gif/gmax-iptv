@@ -49,7 +49,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: "Alzaabi TV v3.9.2 — أفلام السينما وتقييم IMDb"
+          name: "Alzaabi TV v3.9.4 — أفلام تعرض في سينما الإمارات"
           files: |
             Alzaabi-TV.apk
             gmax-iptv.apk

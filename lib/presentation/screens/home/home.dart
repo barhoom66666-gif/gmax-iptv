@@ -87,6 +87,30 @@ CategoryModel? _findCinemaCategory(List<CategoryModel> categories) {
   return null;
 }
 
+/// Loads the provider's cinema category, then keeps only movies that are
+/// currently showing in a UAE cinema. Fetching the full category first is
+/// important: the provider often puts movies that already ended at the top.
+Future<List<ChannelMovie>> _loadCinemaNowShowing(
+  String categoryId, {
+  int limit = 90,
+}) async {
+  try {
+    final all = await MoviesLocale.getMoviesByCaty(categoryId);
+    final filtered = await UaeCinemaService.instance.filterNowShowing(all);
+    if (limit > 0 && filtered.length > limit) {
+      return filtered.take(limit).toList();
+    }
+    return filtered;
+  } catch (e) {
+    debugPrint('Cinema now-showing filter error: $e');
+    return MoviesLocale.getMoviesByCaty(
+      categoryId,
+      page: 1,
+      pageSize: limit,
+    );
+  }
+}
+
 class LiveMatchItem {
   final String id;
   final String leagueName;
@@ -629,8 +653,7 @@ class _HomePageState extends State<HomePage> {
     _topMovieCatName = cinema.categoryName ?? "";
     if (_topMoviesFuture == null || _loadedMovieCatId != firstId) {
       _loadedMovieCatId = firstId;
-      _topMoviesFuture =
-          MoviesLocale.getMoviesByCaty(firstId, page: 1, pageSize: 12);
+      _topMoviesFuture = _loadCinemaNowShowing(firstId, limit: 12);
     }
     final recentCat = movieCats.firstWhere(
       (c) => c.categoryId.toString() != firstId,
@@ -1542,7 +1565,7 @@ class _BestMoviesPageState extends State<BestMoviesPage> {
     final cat = _findCinemaCategory(movies) ?? movies.first;
     _catId = cat.categoryId.toString();
     _catName = cat.categoryName ?? "";
-    return MoviesLocale.getMoviesByCaty(_catId!, page: 1, pageSize: 90);
+    return _loadCinemaNowShowing(_catId!, limit: 90);
   }
 
   @override

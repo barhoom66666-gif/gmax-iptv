@@ -57,4 +57,6 @@ part 'ads.dart';
 
 part 'imdb_rating.dart';
 
+part 'uae_cinema.dart';
+
 part 'notifications.dart';
