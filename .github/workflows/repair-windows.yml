@@ -44,8 +44,10 @@ jobs:
           $redist = $redistRoots | Sort-Object Name -Descending | Select-Object -First 1
           Write-Host "Using redist: $($redist.FullName)"
 
-          $crt = Get-ChildItem $redist.FullName -Recurse -Directory -Filter "Microsoft.VC143.CRT" | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
-          if ($null -eq $crt) { throw "x64 Microsoft.VC143.CRT not found" }
+          Get-ChildItem $redist.FullName -Recurse -Directory | Select-Object -ExpandProperty FullName | Write-Host
+          Get-ChildItem $redist.FullName -Recurse -Filter msvcp140.dll | Select-Object FullName,@{N='Version';E={$_.VersionInfo.FileVersion}} | Format-List | Write-Host
+          $crt = Get-ChildItem $redist.FullName -Recurse -Directory | Where-Object { $_.Name -like 'Microsoft.VC*.CRT' } | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          if ($null -eq $crt) { throw "x64 Microsoft.VC*.CRT not found" }
           Get-ChildItem $crt.FullName -Filter *.dll | ForEach-Object {
             Copy-Item $_.FullName $app -Force
             Write-Host "Copied $($_.Name) $($_.VersionInfo.FileVersion)"
