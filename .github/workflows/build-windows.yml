@@ -1,0 +1,57 @@
+name: Build Alzaabi TV (Windows)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.0"
+          channel: stable
+          cache: true
+
+      - name: Get Flutter dependencies
+        run: |
+          flutter config --enable-windows-desktop
+          flutter pub get
+          dart run flutter_launcher_icons
+
+      - name: Build Windows release
+        run: flutter build windows --release --no-tree-shake-icons
+
+      - name: Package release
+        shell: pwsh
+        run: |
+          $src = "build\windows\x64\runner\Release"
+          if (!(Test-Path $src)) { throw "Release folder not found: $src" }
+          $dest = "Alzaabi-TV-Windows-v3.9.4"
+          if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item -Recurse -Force "$src\*" $dest
+          Compress-Archive -Path "$dest\*" -DestinationPath "$dest.zip" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alzaabi-tv-windows
+          path: Alzaabi-TV-Windows-v3.9.4.zip
+          retention-days: 30
+
+      - name: Publish Windows release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: "Alzaabi TV v3.9.4 — Windows"
+          body: |
+            نسخة الكمبيوتر (Windows 64-bit) من Alzaabi TV.
+            فك ضغط الملف ثم شغّل Alzaabi-TV.exe.
+          files: Alzaabi-TV-Windows-v3.9.4.zip
+          prerelease: false
