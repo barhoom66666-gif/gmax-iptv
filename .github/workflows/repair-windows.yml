@@ -38,10 +38,12 @@ jobs:
           $redistRoots = @()
           foreach ($vs in $vsRoots) {
             $p = Join-Path $vs "VC\Redist\MSVC"
-            if (Test-Path $p) { $redistRoots += Get-ChildItem $p -Directory }
+            if (Test-Path $p) { $redistRoots += Get-ChildItem $p -Directory | Where-Object { $_.Name -match '^[0-9]' } }
           }
           if ($redistRoots.Count -eq 0) { throw "No Visual Studio redistributable found" }
           $redist = $redistRoots | Sort-Object Name -Descending | Select-Object -First 1
+          Write-Host 'Redist candidates:'
+          $redistRoots | Select-Object -ExpandProperty FullName | Write-Host
           Write-Host "Using redist: $($redist.FullName)"
 
           Get-ChildItem $redist.FullName -Recurse -Directory | Select-Object -ExpandProperty FullName | Write-Host
