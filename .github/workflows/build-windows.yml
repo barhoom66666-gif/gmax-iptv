@@ -9,7 +9,7 @@ permissions:
 jobs:
   build-windows:
     name: Build Windows release
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
 
@@ -24,6 +24,13 @@ jobs:
           flutter config --enable-windows-desktop
           flutter pub get
           dart run flutter_launcher_icons
+
+      - name: Visual Studio diagnostics
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path $vswhere) { & $vswhere -all -products * -format json } else { Write-Host "vswhere missing" }
+          flutter doctor -v
 
       - name: Build Windows release
         run: flutter build windows --release --no-tree-shake-icons
