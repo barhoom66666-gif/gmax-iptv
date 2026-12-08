@@ -1,0 +1,43 @@
+name: Smoke test Windows build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: windows-2022
+    steps:
+      - name: Download and extract release
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/barhoom66666-gif/gmax-iptv/releases/download/windows-latest/Alzaabi-TV-Windows-v3.9.4.zip" -OutFile app.zip
+          Expand-Archive app.zip -DestinationPath app -Force
+          Get-ChildItem app | Select-Object Name,Length | Format-Table
+
+      - name: Run app
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD "app\Alzaabi-TV.exe"
+          Write-Host "Starting $exe"
+          $p = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
+          Start-Sleep -Seconds 25
+          if ($p.HasExited) {
+            Write-Host "EXITED code=$($p.ExitCode)"
+            Get-WinEvent -LogName Application -MaxEvents 80 | Where-Object { $_.Message -match 'Alzaabi|flutter|mbark|libmpv|sqlite' } | Format-List
+            exit 1
+          } else {
+            Write-Host "RUNNING pid=$($p.Id)"
+            Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object Drawing.Bitmap $bounds.Width, $bounds.Height
+            $g = [Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bmp.Save("$PWD\screenshot.png")
+            Stop-Process -Id $p.Id -Force
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-smoke
+          path: screenshot.png
