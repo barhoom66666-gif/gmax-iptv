@@ -25,13 +25,6 @@ jobs:
           flutter pub get
           dart run flutter_launcher_icons
 
-      - name: Visual Studio diagnostics
-        shell: pwsh
-        run: |
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          if (Test-Path $vswhere) { & $vswhere -all -products * -format json } else { Write-Host "vswhere missing" }
-          flutter doctor -v
-
       - name: Build Windows release
         run: flutter build windows --release --no-tree-shake-icons
 
@@ -44,7 +37,61 @@ jobs:
           if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
           Copy-Item -Recurse -Force "$src\*" $dest
+
+          # Flutter's plugin install can copy the runner's old UCRT/VC runtime
+          # into the package. An app-local old MSVCP140.dll crashes the release
+          # build on Windows. Remove the system runtime and bundle the VC143
+          # redistributable that matches the compiler instead.
+          foreach ($pattern in @('api-ms-win-*.dll','ucrtbase*.dll','msvcp140*.dll','vcruntime140*.dll','concrt140.dll','vccorlib140*.dll')) {
+            Get-ChildItem $dest -Filter $pattern -File -ErrorAction SilentlyContinue | Remove-Item -Force
+          }
+
+          $vsRoots = @(
+            "${env:ProgramFiles}\Microsoft Visual Studio\2022\Enterprise",
+            "${env:ProgramFiles}\Microsoft Visual Studio\2022\Professional",
+            "${env:ProgramFiles}\Microsoft Visual Studio\2022\Community",
+            "${env:ProgramFiles}\Microsoft Visual Studio\2022\BuildTools"
+          )
+          $redistRoots = @()
+          foreach ($vs in $vsRoots) {
+            $p = Join-Path $vs "VC\Redist\MSVC"
+            if (Test-Path $p) {
+              $redistRoots += Get-ChildItem $p -Directory | Where-Object { $_.Name -match '^[0-9]' }
+            }
+          }
+          if ($redistRoots.Count -eq 0) { throw "No Visual Studio redistributable found" }
+          $redist = $redistRoots | Sort-Object Name -Descending | Select-Object -First 1
+          Write-Host "Using redist: $($redist.FullName)"
+
+          $crt = Get-ChildItem $redist.FullName -Recurse -Directory -Filter "Microsoft.VC143.CRT" | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          if ($null -eq $crt) { throw "x64 Microsoft.VC143.CRT not found" }
+          Get-ChildItem $crt.FullName -Filter *.dll | ForEach-Object {
+            Copy-Item $_.FullName $dest -Force
+            Write-Host "Copied $($_.Name) $($_.VersionInfo.FileVersion)"
+          }
+
+          $concrt = Get-ChildItem $redist.FullName -Recurse -Directory -Filter "Microsoft.VC143.CONCRT" | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          if ($null -ne $concrt) {
+            Get-ChildItem $concrt.FullName -Filter concrt140.dll | ForEach-Object { Copy-Item $_.FullName $dest -Force }
+          }
+
           Compress-Archive -Path "$dest\*" -DestinationPath "$dest.zip" -Force
+
+      - name: Smoke test Windows release
+        shell: pwsh
+        run: |
+          $dest = "Alzaabi-TV-Windows-v3.9.4"
+          $exe = Join-Path $PWD "$dest\Alzaabi-TV.exe"
+          $p = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
+          Start-Sleep -Seconds 25
+          if ($p.HasExited) {
+            Write-Host "EXITED code=$($p.ExitCode)"
+            Get-WinEvent -LogName Application -MaxEvents 100 | Where-Object { $_.Message -match 'Alzaabi|MSVCP|VCRUNTIME|flutter|libmpv|sqlite' } | Format-List
+            exit 1
+          } else {
+            Write-Host "RUNNING pid=$($p.Id)"
+            Stop-Process -Id $p.Id -Force
+          }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -58,7 +105,13 @@ jobs:
           tag_name: windows-latest
           name: "Alzaabi TV v3.9.4 — Windows"
           body: |
-            نسخة الكمبيوتر (Windows 64-bit) من Alzaabi TV.
-            فك ضغط الملف ثم شغّل Alzaabi-TV.exe.
+            نسخة الكمبيوتر — Windows 10/11 (64-bit).
+
+            طريقة التشغيل:
+            1. فك ضغط الملف في مجلد.
+            2. شغّل Alzaabi-TV.exe من داخل المجلد.
+            3. إذا ظهر تحذير SmartScreen اضغط More info ثم Run anyway.
+
+            لا تنقل ملف exe وحده؛ يجب إبقاء بقية الملفات والمجلدات بجانبه.
           files: Alzaabi-TV-Windows-v3.9.4.zip
           prerelease: false
